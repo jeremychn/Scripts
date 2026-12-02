@@ -7,6 +7,16 @@ la retirer, la réinitialiser, et tenir le stock de clés physiques.
 L'enregistrement passe par l'API Microsoft Graph qui permet d'inscrire une clé à la place de l'utilisateur
 (en préversion chez Microsoft) : l'utilisateur reçoit une clé déjà prête et un PIN provisoire à changer.
 
+## Aperçu
+
+![Onglet Clés](captures/capture-cles.png)
+
+| Onglet Comptes | Clic droit sur une clé | Clic droit dans le stock |
+|---|---|---|
+| ![Onglet Comptes](captures/capture-comptes.png) | ![Menu d'une clé](captures/capture-menu-cle.png) | ![Menu du stock](captures/capture-menu-stock.png) |
+
+Comptes et adresses fictifs.
+
 ## Prérequis
 
 - Windows 10 ou 11, Python 3.9 ou plus (avec Tkinter, inclus dans l'installeur python.org).
