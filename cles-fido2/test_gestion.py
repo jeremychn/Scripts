@@ -1,0 +1,201 @@
+"""Contrôle de la logique hors interface : python test_gestion.py"""
+import os
+import sys
+import tempfile
+import types
+
+sys.modules.setdefault("tkinter", types.ModuleType("tkinter"))  # l'interface n'est pas testée ici
+for sub in ("filedialog", "messagebox", "simpledialog", "ttk"):
+    sys.modules.setdefault(f"tkinter.{sub}", types.ModuleType(sub))
+    setattr(sys.modules["tkinter"], sub, sys.modules[f"tkinter.{sub}"])
+
+import gestion_cles_fido2 as g  # noqa: E402
+from cryptography.hazmat.primitives.asymmetric import ec  # noqa: E402
+from fido2.cose import ES256  # noqa: E402
+from fido2.utils import websafe_decode  # noqa: E402
+from fido2.webauthn import (Aaguid, AttestationObject, AttestedCredentialData,  # noqa: E402
+                            AuthenticatorAttestationResponse, AuthenticatorData,
+                            CollectedClientData, PublicKeyCredentialCreationOptions)
+
+CLE = {"id": "m1", "displayName": "CLE-0007", "model": "eToken FIDO NFC Enterprise",
+       "createdDateTime": "2026-12-02T10:00:00Z"}
+TEL = {"id": "m2", "displayName": "Tel", "model": "Microsoft Authenticator - Android"}
+
+
+class FauxGraph(g.Graph):
+    """Simule Graph : 3 comptes, u1 a une clé et Authenticator, u2 rien, u3 admin illisible."""
+    def __init__(self, rapport_ok=True, n=3):
+        self.rapport_ok, self.n, self.refus_rapport, self.lus = rapport_ok, n, None, []
+
+    def autoriser_rapport(self):
+        if not self.rapport_ok:
+            self.refus_rapport = "consentement refusé"
+        return self.rapport_ok
+
+    def appel(self, methode, chemin, corps=None, scopes=g.SCOPES):
+        noms = {"u1": "Jean", "u2": "Marie", "u3": "Admin"}
+        if chemin.startswith("v1.0/reports/"):
+            assert scopes == g.SCOPES_RAPPORT
+            return {"value": [
+                {"id": "u1", "userDisplayName": "Jean", "userPrincipalName": "j@x",
+                 "methodsRegistered": ["passKeyDeviceBound", "microsoftAuthenticatorPush"]},
+                {"id": "u2", "userDisplayName": "Marie", "userPrincipalName": "m@x", "methodsRegistered": ["email"]},
+                {"id": "u3", "userDisplayName": "Admin", "userPrincipalName": "a@x",
+                 "methodsRegistered": ["passKeyDeviceBound"]}]}
+        if chemin.startswith("v1.0/users?"):
+            if self.n > 3:
+                return {"value": [{"id": f"p{i}", "displayName": f"P{i}", "userPrincipalName": f"p{i}@x"}
+                                  for i in range(self.n)]}
+            return {"value": [{"id": k, "displayName": v, "userPrincipalName": v[0].lower() + "@x"}
+                              for k, v in noms.items()]}
+        if chemin == "v1.0/$batch":
+            rep = []
+            for q in corps["requests"]:
+                uid = q["url"].split("/")[2]
+                self.lus.append(uid)
+                if uid == "u1":
+                    rep.append({"id": q["id"], "status": 200, "body": {"value": [CLE, TEL]}})
+                elif uid == "u3":
+                    rep.append({"id": q["id"], "status": 403})
+                else:
+                    rep.append({"id": q["id"], "status": 200,
+                                "body": {"value": [dict(CLE, id=uid)] if uid.startswith("p") else []}})
+            return {"responses": rep}
+        if "creationOptions" in chemin:
+            return {"publicKey": {
+                "challenge": "Q1RL+aGVs/bG8x", "timeout": 0, "attestation": "direct",
+                "rp": {"id": "login.microsoft.com", "name": "Microsoft"},
+                "user": {"id": "T0Y6Ehqp2EfQ", "displayName": "Jean", "name": "j@x"},
+                "pubKeyCredParams": [{"type": "public-key", "alg": -7}],
+                "excludeCredentials": [{"type": "public-key", "id": "pgIf+j2/=="}],
+                "authenticatorSelection": {"requireResidentKey": True, "userVerification": "required"},
+                "extensions": {"hmacCreateSecret": True, "enforceCredentialProtectionPolicy": True,
+                               "credentialProtectionPolicy": "userVerificationOptional"}}}
+        raise AssertionError(chemin)
+
+
+def demo():
+    # Par le rapport : seuls u1 et u3 (clé d'accès) sont lus en détail, u2 apparaît sans clé
+    fg = FauxGraph()
+    inv = g.lister(fg, lambda n, t: None)
+    assert sorted(fg.lus) == ["u1", "u3"] and inv["illisibles"] == 1 and "rapport" in inv["source"]
+    assert {l["type"] for l in inv["lignes"]} == {"Clé physique", "Authenticator (téléphone)"}
+    vue = {v["uid"]: v for v in g.vue_comptes(inv["comptes"], inv["lignes"])}
+    assert vue["u1"]["cles"] == "CLE-0007" and vue["u1"]["authenticator"] == "Oui"
+    assert vue["u2"]["cles"] == "" and vue["u2"]["authenticator"] == "Non" and vue["u2"]["methodes"] == "E-mail"
+    assert g.prochain_numero(inv["lignes"]) == "CLE-0008" and g.prochain_numero([]) == "CLE-0001"
+
+    # Rapport refusé : lecture complète, tous les comptes lus, méthodes inconnues
+    fg = FauxGraph(rapport_ok=False)
+    inv = g.lister(fg, lambda n, t: None)
+    assert sorted(fg.lus) == ["u1", "u2", "u3"] and "consentement refusé" in inv["source"]
+    vue = {v["uid"]: v for v in g.vue_comptes(inv["comptes"], inv["lignes"])}
+    assert vue["u1"]["authenticator"] == "Oui" and vue["u2"]["authenticator"] == "?"
+
+    # Relecture complète forcée : pas d'appel au rapport ; 55 comptes en 3 lots parallèles
+    fg = FauxGraph(n=55)
+    vus = []
+    inv = g.lister(fg, lambda n, t: vus.append((n, t)), complet=True)
+    assert len(inv["lignes"]) == 55 and vus[-1] == (55, 55) and len(fg.lus) == 55
+
+    # Cache : aller-retour, et cache absent, abîmé ou d'une ancienne version sans erreur
+    g.CACHE = os.path.join(tempfile.mkdtemp(), "cache.json")
+    assert g.lire_cache() is None
+    g.ecrire_cache(inv)
+    assert g.lire_cache() == inv
+    open(g.CACHE, "w").write("{abîmé")
+    assert g.lire_cache() is None
+    open(g.CACHE, "w").write('{"date": "x", "lignes": []}')
+    assert g.lire_cache() is None
+
+    # Options de création : base64 normalisé et lisible par python-fido2
+    pk = g.options_creation(FauxGraph(), "u1")
+    assert pk["challenge"] == "Q1RL-aGVs_bG8x" and pk["excludeCredentials"][0]["id"] == "pgIf-j2_"
+    PublicKeyCredentialCreationOptions.from_dict(pk)
+    # credProtect converti au format attendu par l'API Windows de python-fido2 (WebAuthNUserVerification)
+    nom = pk["extensions"]["credentialProtectionPolicy"].upper().replace("-", "_")
+    assert nom in ("ANY", "OPTIONAL", "OPTIONAL_WITH_CREDENTIAL_ID_LIST", "REQUIRED") and nom == "OPTIONAL"
+    assert pk["authenticatorSelection"]["authenticatorAttachment"] == "cross-platform"
+    # Accès direct : credProtect laissé au format WebAuthn, accepté par CredProtectExtension
+    from fido2.ctap2.extensions import CredProtectExtension, HmacSecretExtension
+    pk2 = g.options_creation(FauxGraph(), "u1", windows=False)
+    CredProtectExtension.POLICY(pk2["extensions"]["credentialProtectionPolicy"])
+    HmacSecretExtension(allow_hmac_secret=True)
+
+    # Corps d'enregistrement : id = identifiant de la clé, réponses en base64url
+    cle = ES256.from_cryptography_key(ec.generate_private_key(ec.SECP256R1()).public_key())
+    cd = AttestedCredentialData.create(Aaguid(b"\x11" * 16), b"cred-42", cle)
+    ad = AuthenticatorData.create(b"\0" * 32, AuthenticatorData.FLAG.UP | AuthenticatorData.FLAG.AT, 0, cd)
+    rep = AuthenticatorAttestationResponse(
+        CollectedClientData.create(CollectedClientData.TYPE.CREATE, b"c", g.ORIGIN),
+        AttestationObject.create("none", ad, {}))
+    corps = g.corps_enregistrement(rep, "CLE-0008")
+    assert corps["displayName"] == "CLE-0008"
+    assert websafe_decode(corps["publicKeyCredential"]["id"]) == b"cred-42"
+    assert AttestationObject(websafe_decode(corps["publicKeyCredential"]["response"]["attestationObject"])) \
+        == rep.attestation_object
+
+    assert len(g.pin_provisoire()) == 6 and g.pin_provisoire().isdigit()
+
+    # Stock : plage, synchro avec Entra, numéro proposé
+    assert g.plage("CLE-0008", "CLE-0011") == ["CLE-0008", "CLE-0009", "CLE-0010", "CLE-0011"]
+    for mauvais in (("CLE-0010", "CLE-0009"), ("CLE-1", "AUTRE-2"), ("abc", "def")):
+        try:
+            g.plage(*mauvais)
+            raise AssertionError(mauvais)
+        except ValueError:
+            pass
+    stock = {}
+    for n in g.plage("CLE-0005", "CLE-0008"):
+        g.stock_maj(stock, n, etat="En stock", modele="eToken")
+    lignes = [g.ligne({"id": "u1", "displayName": "Jean", "userPrincipalName": "j@x"},
+                      dict(CLE, displayName="CLE-0005")),
+              g.ligne({"id": "u1", "displayName": "Jean", "userPrincipalName": "j@x"}, TEL)]
+    assert g.synchro_stock(stock, lignes) == 1 and g.synchro_stock(stock, lignes) == 0
+    assert stock["CLE-0005"]["etat"] == "Attribuée" and stock["CLE-0005"]["upn"] == "j@x"
+    assert "Tel" not in stock  # Authenticator : pas dans le stock physique
+    assert g.prochain_numero(lignes, stock) == "CLE-0006"
+    for n in ("CLE-0006", "CLE-0007", "CLE-0008"):
+        g.stock_maj(stock, n, etat="HS")
+    assert g.prochain_numero(lignes, stock) == "CLE-0009"
+    g.STOCK = os.path.join(tempfile.mkdtemp(), "stock.json")
+    assert g.lire_stock() == {}
+    g.ecrire_stock(stock)
+    assert g.lire_stock() == stock
+
+    # Fiche de remise : PIN et n° présents, texte échappé, une page par clé
+    html = g.fiche_html([{"nom": "Jean <Dupont>", "upn": "j@x", "cle": "CLE-0005", "modele": "eToken", "pin": "012345"},
+                         {"nom": "Marie", "upn": "m@x", "cle": "CLE-0009", "modele": "eToken", "pin": "999999"}])
+    assert "012345" in html and "CLE-0009" in html and "Jean &lt;Dupont&gt;" in html
+    assert html.count("<section>") == 2
+
+    # Numéro neuf
+    assert g.numero_neuf(lignes, stock) == "CLE-0009" and g.numero_neuf([], {}) == "CLE-0001"
+
+    # Identification d'une clé branchée : fausse clé qui détient l'identifiant de CLE-0042
+    from fido2.ctap import CtapError
+    from fido2.utils import websafe_encode
+
+    class FausseCle:
+        def __init__(self, detenu, par_lot, omet=False):
+            self.detenu, self.omet, self.appels = detenu, omet, 0
+            self.info = types.SimpleNamespace(max_creds_in_list=par_lot, max_cred_id_length=64)
+
+        def get_assertion(self, rp_id, cdh, allow_list=None, options=None):
+            assert rp_id == "login.microsoft.com" and options == {"up": False} and len(allow_list) <= max(self.info.max_creds_in_list or 1, 1)
+            self.appels += 1
+            for a in allow_list:
+                if a["id"] == self.detenu:
+                    return types.SimpleNamespace(credential=None if self.omet else {"id": a["id"], "type": "public-key"})
+            raise CtapError(CtapError.ERR.NO_CREDENTIALS)
+
+    cands = {f"CLE-{i:04d}": websafe_encode(f"cred-{i}".encode()) for i in range(1, 60)}
+    assert g.identifier(FausseCle(b"cred-42", 8), cands) == "CLE-0042"
+    assert g.identifier(FausseCle(b"cred-42", None, omet=True), cands) == "CLE-0042"  # 1 par 1, id omis
+    assert g.identifier(FausseCle(b"inconnu", 8), cands) is None
+    assert g.identifier(FausseCle(b"x", 8), {}) is None
+    print("OK")
+
+
+if __name__ == "__main__":
+    demo()

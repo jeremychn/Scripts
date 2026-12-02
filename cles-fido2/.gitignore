@@ -1,0 +1,6 @@
+cache-cles.json
+stock-cles.json
+journal-cles.csv
+erreurs.log
+__pycache__/
+*.csv
