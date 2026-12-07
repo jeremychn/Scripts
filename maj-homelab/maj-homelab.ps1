@@ -31,6 +31,7 @@ $cfg = Import-PowerShellDataFile $cfgFile
 $journal = Join-Path $ici ("journal-{0:yyyyMMdd-HHmm}.txt" -f (Get-Date))
 $tmp = Join-Path $env:TEMP 'maj-homelab'; New-Item -ItemType Directory -Force $tmp | Out-Null
 $lf = New-Object Text.UTF8Encoding($false)
+[Console]::OutputEncoding = [Text.Encoding]::UTF8   # sortie ssh/scp en UTF-8 : accents justes à l'écran et dans le journal
 
 # Les .sh partent en LF sans BOM, quel que soit le réglage Git du poste
 foreach ($f in 'vm-maj.sh', 'wazuh-maj.sh', 'pve.sh') {
