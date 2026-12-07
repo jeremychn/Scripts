@@ -15,7 +15,7 @@ inst() { DEBIAN_FRONTEND=noninteractive apt-get install -y -o Dpkg::Options::=--
 echo "== DEBUT wazuh $V"
 apt-get update -qq
 apt-cache policy wazuh-manager | sed -n 2,3p
-apt-cache madison wazuh-manager | grep -q " ${V}-1 " || { echo "ECHEC version ${V}-1 absente du dépôt"; exit 1; }
+[[ $(apt-cache madison wazuh-manager) == *" ${V}-1 "* ]] || { echo "ECHEC version ${V}-1 absente du dépôt"; exit 1; }
 apt-mark unhold wazuh-manager wazuh-indexer wazuh-dashboard
 echo "== PREPARATION"
 /usr/share/wazuh-indexer/bin/indexer-security-init.sh --options "-backup /etc/wazuh-indexer/opensearch-security -icl -nhnv" | tail -1
