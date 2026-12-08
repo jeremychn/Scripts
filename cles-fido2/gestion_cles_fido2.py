@@ -31,10 +31,7 @@ import webbrowser
 
 import msal
 import requests
-import fido2.features
-
-fido2.features.webauthn_json_mapping.enabled = True
-from fido2.utils import websafe_encode  # noqa: E402
+from fido2.utils import websafe_encode
 
 # Application publique « Microsoft Graph Command Line Tools » (celle de Connect-MgGraph).
 # Remplaçable par l'ID d'une application inscrite dans le tenant.
@@ -264,17 +261,15 @@ def ecrire_cache(inv):
 
 # --------------------------------------------------------------------------- Enregistrement
 
-CREDPROTECT = {"userVerificationOptional": "optional",
-               "userVerificationOptionalWithCredentialIDList": "optional-with-credential-id-list",
-               "userVerificationOptionalWithCredentialIdList": "optional-with-credential-id-list",
-               "userVerificationRequired": "required"}
+# Entra écrit parfois « …CredentialIdList » ; python-fido2 n'accepte que l'orthographe WebAuthn « …CredentialIDList »
+CREDPROTECT = {"userVerificationOptionalWithCredentialIdList": "userVerificationOptionalWithCredentialIDList"}
 
 
 def b64url(s):
     return s.replace("+", "-").replace("/", "_").rstrip("=") if isinstance(s, str) else s
 
 
-def options_creation(g, uid, windows=True):
+def options_creation(g, uid):
     d = g.appel("GET", f"beta/users/{uid}/authentication/fido2Methods/creationOptions(challengeTimeoutInMinutes=10)")
     pk = d["publicKey"]
     pk["challenge"] = b64url(pk["challenge"])
@@ -283,30 +278,33 @@ def options_creation(g, uid, windows=True):
         c["id"] = b64url(c["id"])
     # Clé physique uniquement : Windows ne propose ni Windows Hello ni téléphone
     pk.setdefault("authenticatorSelection", {})["authenticatorAttachment"] = "cross-platform"
-    # Entra envoie la politique credProtect au format WebAuthn (userVerificationOptional…) : c'est
-    # ce qu'attend l'accès direct ; l'API Windows de python-fido2 attend optional / required…
+    # credProtect au format WebAuthn (userVerificationOptional…), attendu par python-fido2 2.x
+    # pour la fenêtre Windows comme pour l'accès direct
     ext = pk.get("extensions") or {}
-    if windows and "credentialProtectionPolicy" in ext:
+    if "credentialProtectionPolicy" in ext:
         ext["credentialProtectionPolicy"] = CREDPROTECT.get(ext["credentialProtectionPolicy"],
                                                             ext["credentialProtectionPolicy"])
     return pk
 
 
 def corps_enregistrement(reponse, nom):
-    cred_id = reponse.attestation_object.auth_data.credential_data.credential_id
+    """reponse : RegistrationResponse de python-fido2 (make_credential)."""
+    att = reponse.response
     return {"displayName": nom, "publicKeyCredential": {
-        "id": websafe_encode(cred_id),
-        "response": {"clientDataJSON": websafe_encode(bytes(reponse.client_data)),
-                     "attestationObject": websafe_encode(bytes(reponse.attestation_object))}}}
+        "id": websafe_encode(reponse.raw_id),
+        "response": {"clientDataJSON": websafe_encode(bytes(att.client_data)),
+                     "attestationObject": websafe_encode(bytes(att.attestation_object))}}}
 
 
 def enroler(g, uid, nom, hwnd=None):
     """Crée la clé d'accès sur la clé branchée (fenêtre Windows) et l'enregistre sur le compte."""
-    from fido2.client import WindowsClient
+    from fido2.client import DefaultClientDataCollector
+    from fido2.client.windows import WindowsClient
     pk = options_creation(g, uid)
     # allow_hmac_secret : extension demandée par Entra, nécessaire à l'ouverture de session Windows.
     # hwnd : fenêtre de l'appli, pour que la fenêtre de sécurité Windows s'ouvre au premier plan.
-    reponse = WindowsClient(ORIGIN, handle=hwnd, allow_hmac_secret=True).make_credential(pk)
+    reponse = WindowsClient(DefaultClientDataCollector(ORIGIN), handle=hwnd,
+                            allow_hmac_secret=True).make_credential(pk)
     corps = corps_enregistrement(reponse, nom)
     return g.appel("POST", f"beta/users/{uid}/authentication/fido2Methods", corps), corps["publicKeyCredential"]["id"]
 
@@ -332,7 +330,7 @@ def poser_pin(dev, pin):
 def enroler_direct(g, uid, nom, dev, pin, toucher, enregistrement=lambda: None):
     """Crée la clé d'accès sur dev avec son PIN, sans fenêtre Windows ; toucher() est appelé
     quand la clé attend l'appui de l'utilisateur."""
-    from fido2.client import Fido2Client, UserInteraction
+    from fido2.client import DefaultClientDataCollector, Fido2Client, UserInteraction
     from fido2.ctap2.extensions import CredPropsExtension, CredProtectExtension, HmacSecretExtension
 
     class Interaction(UserInteraction):
@@ -345,8 +343,8 @@ def enroler_direct(g, uid, nom, dev, pin, toucher, enregistrement=lambda: None):
         def request_uv(self, permissions, rp_id):
             return True
 
-    pk = options_creation(g, uid, windows=False)
-    client = Fido2Client(dev, ORIGIN, user_interaction=Interaction(),
+    pk = options_creation(g, uid)
+    client = Fido2Client(dev, DefaultClientDataCollector(ORIGIN), user_interaction=Interaction(),
                          extensions=[HmacSecretExtension(allow_hmac_secret=True), CredProtectExtension(),
                                      CredPropsExtension()])
     reponse = client.make_credential(pk)

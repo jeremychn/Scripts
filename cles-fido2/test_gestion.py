@@ -15,7 +15,8 @@ from fido2.cose import ES256  # noqa: E402
 from fido2.utils import websafe_decode  # noqa: E402
 from fido2.webauthn import (Aaguid, AttestationObject, AttestedCredentialData,  # noqa: E402
                             AuthenticatorAttestationResponse, AuthenticatorData,
-                            CollectedClientData, PublicKeyCredentialCreationOptions)
+                            CollectedClientData, PublicKeyCredentialCreationOptions,
+                            RegistrationResponse)
 
 CLE = {"id": "m1", "displayName": "CLE-0007", "model": "eToken FIDO NFC Enterprise",
        "createdDateTime": "2026-12-02T10:00:00Z"}
@@ -24,8 +25,9 @@ TEL = {"id": "m2", "displayName": "Tel", "model": "Microsoft Authenticator - And
 
 class FauxGraph(g.Graph):
     """Simule Graph : 3 comptes, u1 a une clé et Authenticator, u2 rien, u3 admin illisible."""
-    def __init__(self, rapport_ok=True, n=3):
+    def __init__(self, rapport_ok=True, n=3, policy="userVerificationOptional"):
         self.rapport_ok, self.n, self.refus_rapport, self.lus = rapport_ok, n, None, []
+        self.policy = policy
 
     def autoriser_rapport(self):
         if not self.rapport_ok:
@@ -70,7 +72,7 @@ class FauxGraph(g.Graph):
                 "excludeCredentials": [{"type": "public-key", "id": "pgIf+j2/=="}],
                 "authenticatorSelection": {"requireResidentKey": True, "userVerification": "required"},
                 "extensions": {"hmacCreateSecret": True, "enforceCredentialProtectionPolicy": True,
-                               "credentialProtectionPolicy": "userVerificationOptional"}}}
+                               "credentialProtectionPolicy": self.policy}}}
         raise AssertionError(chemin)
 
 
@@ -103,37 +105,38 @@ def demo():
     assert g.lire_cache() is None
     g.ecrire_cache(inv)
     assert g.lire_cache() == inv
-    open(g.CACHE, "w").write("{abîmé")
+    with open(g.CACHE, "w", encoding="utf-8") as f:
+        f.write("{abîmé")
     assert g.lire_cache() is None
-    open(g.CACHE, "w").write('{"date": "x", "lignes": []}')
+    with open(g.CACHE, "w", encoding="utf-8") as f:
+        f.write('{"date": "x", "lignes": []}')
     assert g.lire_cache() is None
 
     # Options de création : base64 normalisé et lisible par python-fido2
     pk = g.options_creation(FauxGraph(), "u1")
     assert pk["challenge"] == "Q1RL-aGVs_bG8x" and pk["excludeCredentials"][0]["id"] == "pgIf-j2_"
     PublicKeyCredentialCreationOptions.from_dict(pk)
-    # credProtect converti au format attendu par l'API Windows de python-fido2 (WebAuthNUserVerification)
-    nom = pk["extensions"]["credentialProtectionPolicy"].upper().replace("-", "_")
-    assert nom in ("ANY", "OPTIONAL", "OPTIONAL_WITH_CREDENTIAL_ID_LIST", "REQUIRED") and nom == "OPTIONAL"
     assert pk["authenticatorSelection"]["authenticatorAttachment"] == "cross-platform"
-    # Accès direct : credProtect laissé au format WebAuthn, accepté par CredProtectExtension
+    # credProtect au format WebAuthn, lu par python-fido2 (fenêtre Windows et accès direct)
     from fido2.ctap2.extensions import CredProtectExtension, HmacSecretExtension
-    pk2 = g.options_creation(FauxGraph(), "u1", windows=False)
-    CredProtectExtension.POLICY(pk2["extensions"]["credentialProtectionPolicy"])
+    assert CredProtectExtension.POLICY.str2int(pk["extensions"]["credentialProtectionPolicy"]) == 1
     HmacSecretExtension(allow_hmac_secret=True)
+    # Orthographe « …CredentialIdList » d'Entra ramenée à celle de WebAuthn
+    pk2 = g.options_creation(FauxGraph(policy="userVerificationOptionalWithCredentialIdList"), "u1")
+    assert CredProtectExtension.POLICY.str2int(pk2["extensions"]["credentialProtectionPolicy"]) == 2
 
     # Corps d'enregistrement : id = identifiant de la clé, réponses en base64url
     cle = ES256.from_cryptography_key(ec.generate_private_key(ec.SECP256R1()).public_key())
     cd = AttestedCredentialData.create(Aaguid(b"\x11" * 16), b"cred-42", cle)
     ad = AuthenticatorData.create(b"\0" * 32, AuthenticatorData.FLAG.UP | AuthenticatorData.FLAG.AT, 0, cd)
-    rep = AuthenticatorAttestationResponse(
-        CollectedClientData.create(CollectedClientData.TYPE.CREATE, b"c", g.ORIGIN),
-        AttestationObject.create("none", ad, {}))
+    rep = RegistrationResponse(raw_id=b"cred-42", response=AuthenticatorAttestationResponse(
+        client_data=CollectedClientData.create(CollectedClientData.TYPE.CREATE, b"c", g.ORIGIN),
+        attestation_object=AttestationObject.create("none", ad, {})))
     corps = g.corps_enregistrement(rep, "CLE-0008")
     assert corps["displayName"] == "CLE-0008"
     assert websafe_decode(corps["publicKeyCredential"]["id"]) == b"cred-42"
     assert AttestationObject(websafe_decode(corps["publicKeyCredential"]["response"]["attestationObject"])) \
-        == rep.attestation_object
+        == rep.response.attestation_object
 
     assert len(g.pin_provisoire()) == 6 and g.pin_provisoire().isdigit()
 
