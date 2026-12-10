@@ -11,6 +11,7 @@ Chaque dossier a son README : à quoi sert le script, prérequis, utilisation.
 | [`kerberos-cloud/`](kerberos-cloud/) | Tester le SSO Kerberos cloud d'un poste joint à Entra ID avec Windows Hello |
 | [`maj-homelab/`](maj-homelab/) | Mises à jour d'un parc Debian/Ubuntu et d'un cluster Proxmox depuis un poste Windows, une machine à la fois |
 | [`mikrotik-switch/`](mikrotik-switch/) | Switch MikroTik de petit site en VLAN, un script RouterOS à importer |
+| [`wifi-8021x/`](wifi-8021x/) | Wi-Fi 802.1X par certificat machine : ajout automatique des postes au groupe d'accès, couverture des certificats délivrés par l'AC |
 
 Testés chez moi, pas sur toutes les configurations : lisez-les avant de les lancer, et essayez-les d'abord
 sur une machine de test.
