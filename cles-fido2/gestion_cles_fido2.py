@@ -371,6 +371,11 @@ def enroler(g, uid, nom, hwnd=None):
 
 def cles_branchees():
     from fido2.hid import CtapHidDevice
+    for _ in range(3):
+        try:
+            return list(CtapHidDevice.list_devices())
+        except OSError:  # clé retirée pendant la lecture (WinError 433) : on relit, elle aura disparu
+            time.sleep(0.2)
     return list(CtapHidDevice.list_devices())
 
 

@@ -200,6 +200,22 @@ def demo():
     assert g.identifier(FausseCle(b"cred-42", None, omet=True), cands) == "CLE-0042"  # 1 par 1, id omis
     assert g.identifier(FausseCle(b"inconnu", 8), cands) is None
     assert g.identifier(FausseCle(b"x", 8), {}) is None
+
+    # clé retirée pendant la lecture : l'erreur Windows ne remonte pas, on relit
+    import fido2.hid
+    appels = []
+
+    def liste_instable():
+        appels.append(1)
+        if len(appels) == 1:
+            raise OSError("WinError 433")
+        return iter([])
+
+    vraie, fido2.hid.CtapHidDevice.list_devices = fido2.hid.CtapHidDevice.list_devices, liste_instable
+    try:
+        assert g.cles_branchees() == [] and len(appels) == 2
+    finally:
+        fido2.hid.CtapHidDevice.list_devices = vraie
     print("OK")
 
 
