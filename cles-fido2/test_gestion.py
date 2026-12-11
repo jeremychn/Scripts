@@ -1,5 +1,6 @@
 """Contrôle de la logique hors interface : python test_gestion.py"""
 import os
+import re
 import sys
 import tempfile
 import types
@@ -85,7 +86,7 @@ def demo():
     vue = {v["uid"]: v for v in g.vue_comptes(inv["comptes"], inv["lignes"])}
     assert vue["u1"]["cles"] == "CLE-0007" and vue["u1"]["authenticator"] == "Oui"
     assert vue["u2"]["cles"] == "" and vue["u2"]["authenticator"] == "Non" and vue["u2"]["methodes"] == "E-mail"
-    assert g.prochain_numero(inv["lignes"]) == "CLE-0008" and g.prochain_numero([]) == "CLE-0001"
+    assert g.numero_neuf(inv["lignes"]) == "CLE-0008" and g.numero_neuf([]) == "CLE-0001"
 
     # Rapport refusé : lecture complète, tous les comptes lus, méthodes inconnues
     fg = FauxGraph(rapport_ok=False)
@@ -140,16 +141,22 @@ def demo():
 
     assert len(g.pin_provisoire()) == 6 and g.pin_provisoire().isdigit()
 
-    # Stock : plage, synchro avec Entra, numéro proposé
-    assert g.plage("CLE-0008", "CLE-0011") == ["CLE-0008", "CLE-0009", "CLE-0010", "CLE-0011"]
-    for mauvais in (("CLE-0010", "CLE-0009"), ("CLE-1", "AUTRE-2"), ("abc", "def")):
-        try:
-            g.plage(*mauvais)
-            raise AssertionError(mauvais)
-        except ValueError:
-            pass
+    # Modèles intégrés : AAGUID au format de infos_cle (minuscules), Thales de l'APEI reconnue
+    assert all(re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", a) for a in g.MODELES)
+    assert g.MODELES["a6c5f5d8-2ad0-48b6-8257-e502c8970931"] == "eToken FIDO NFC Enterprise"
+
+    # N° gravé (scan ou saisie) et reconnaissance par n° USB
+    assert g.numero_grave(" 837 tpp\t66 ") == "837TPP66" and g.numero_grave(None) == ""
+    faux = types.SimpleNamespace(descriptor=types.SimpleNamespace(serial_number="2B000A0001T1C 60V "))
+    assert g.serie_usb(faux) == "2B000A0001T1C 60V"
+    assert g.serie_usb(types.SimpleNamespace(descriptor=types.SimpleNamespace(serial_number=None))) == ""
+    st = {"837TPP66": {"usb": "2B000A0001T1C 60V"}, "607BEF78": {"usb": ""}, "CLE-0001": {}}
+    assert g.cle_par_usb(st, "2B000A0001T1C 60V") == "837TPP66"
+    assert g.cle_par_usb(st, "") is None and g.cle_par_usb(st, "autre") is None
+
+    # Stock : synchro avec Entra, numéro proposé
     stock = {}
-    for n in g.plage("CLE-0005", "CLE-0008"):
+    for n in ("CLE-0005", "CLE-0006", "CLE-0007", "CLE-0008"):
         g.stock_maj(stock, n, etat="En stock", modele="eToken")
     lignes = [g.ligne({"id": "u1", "displayName": "Jean", "userPrincipalName": "j@x"},
                       dict(CLE, displayName="CLE-0005")),
@@ -157,10 +164,6 @@ def demo():
     assert g.synchro_stock(stock, lignes) == 1 and g.synchro_stock(stock, lignes) == 0
     assert stock["CLE-0005"]["etat"] == "Attribuée" and stock["CLE-0005"]["upn"] == "j@x"
     assert "Tel" not in stock  # Authenticator : pas dans le stock physique
-    assert g.prochain_numero(lignes, stock) == "CLE-0006"
-    for n in ("CLE-0006", "CLE-0007", "CLE-0008"):
-        g.stock_maj(stock, n, etat="HS")
-    assert g.prochain_numero(lignes, stock) == "CLE-0009"
     g.STOCK = os.path.join(tempfile.mkdtemp(), "stock.json")
     assert g.lire_stock() == {}
     g.ecrire_stock(stock)

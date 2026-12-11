@@ -11,9 +11,9 @@ L'enregistrement passe par l'API Microsoft Graph qui permet d'inscrire une clé 
 
 ![Onglet Clés](captures/capture-cles.png)
 
-| Onglet Comptes | Clic droit sur une clé | Clic droit dans le stock |
-|---|---|---|
-| ![Onglet Comptes](captures/capture-comptes.png) | ![Menu d'une clé](captures/capture-menu-cle.png) | ![Menu du stock](captures/capture-menu-stock.png) |
+| Onglet Comptes | Clic droit sur une clé | Clic droit dans le stock | Ajouter au stock |
+|---|---|---|---|
+| ![Onglet Comptes](captures/capture-comptes.png) | ![Menu d'une clé](captures/capture-menu-cle.png) | ![Menu du stock](captures/capture-menu-stock.png) | ![Ajouter au stock](captures/capture-ajout-stock.png) |
 
 Comptes et adresses fictifs.
 
@@ -46,20 +46,23 @@ Sans ces droits, l'ajout passe par la fenêtre de sécurité Windows et le PIN e
 | **Clés** | Toutes les clés FIDO2 du tenant : clés physiques et clés d'accès Authenticator |
 | **Comptes** | Tous les comptes, avec ou sans clé, et leurs méthodes enregistrées ; filtre « sans clé physique » pour suivre un déploiement |
 | **Stock** | Les clés physiques et leur état : En stock, Attribuée, À récupérer, Perdue, HS |
-| Clic droit sur un compte › Ajouter une clé | Prend la première clé « En stock », pose un PIN provisoire, enregistre la clé sur le compte, propose la fiche de remise à imprimer |
-| Ajouter un lot (CSV) | Même chose pour une liste `UPN;NumeroCle` ; les clés déjà enregistrées sont ignorées |
-| Retirer la sélection | Supprime la clé du compte ; elle repasse « En stock » si elle a été rendue, sinon « À récupérer » |
+| Clic droit sur un compte › Ajouter une clé | Reconnaît la clé branchée (n° USB enregistré à l'ajout au stock, sinon n° gravé demandé), pose un PIN provisoire, enregistre la clé sur le compte, propose la fiche de remise à imprimer |
+| Ajouter un lot (CSV) | Même chose pour une liste `UPN;NumeroCle` ; les clés déjà enregistrées sont ignorées, une clé branchée qui n'est pas celle de la ligne est refusée |
+| Retirer la sélection | Une seule question : clé rendue (repasse « En stock » et réinitialisation guidée enchaînée) ou non rendue (« À récupérer ») |
 | Clic droit › Remplacer la clé (perdue) | Retire l'ancienne clé, la note « Perdue », enregistre la suivante |
 | Clic droit › Code temporaire (TAP) | Passe d'accès temporaire : 8 h et plusieurs connexions, ou 1 h et une seule |
-| Contrôler et mettre en stock | Clés neuves une par une : contrôle, modèle détecté, réinitialisation si besoin, numéro |
-| Identifier la clé branchée | Retrouve le numéro et le porteur d'une clé enregistrée par l'application, sans PIN |
+| Ajouter au stock | Clés une par une : branchement, lecture du n° USB et du modèle, réinitialisation si besoin, saisie du n° gravé (douchette 2D ou clavier), « Suivant » pour la clé d'après |
+| Clic droit dans le stock › Renommer | Change le n° d'une clé du stock (ex. ancien n° CLE-0001 → n° gravé) ; refusé si la clé est enregistrée sur un compte |
+| Identifier la clé branchée | Retrouve le numéro et le porteur de la clé, sans PIN ni appui (par son n° USB, sinon par l'identifiant enregistré par l'application) |
 | Réinitialiser une clé physique | Efface les identifiants et le PIN de la clé (retirer, rebrancher, toucher) |
 | Actualiser / Relecture complète | Relit l'inventaire ; la relecture complète inclut les comptes désactivés (clés à récupérer) |
 
 Les étapes qui demandent d'agir sur la clé (brancher, retirer, toucher) s'affichent dans une fenêtre au
 centre de l'application.
 
-« Retirer » coupe l'accès dans Entra mais ne vide pas la clé ; « Réinitialiser » vide la clé.
+« Retirer » coupe l'accès dans Entra ; si la clé est rendue, l'application enchaîne sur sa
+réinitialisation, qui la vide pour la réattribuer.
+L'enregistrement au nom d'un utilisateur ne marche pas sur son propre compte (Microsoft le refuse).
 Une clé déjà utilisée est détectée au moment d'un ajout, et l'application propose de la réinitialiser.
 
 ## Fichiers créés dans le dossier
@@ -77,8 +80,11 @@ temporaire effacé au bout de 5 minutes.
 ## Limites
 
 - L'API d'enregistrement au nom d'un utilisateur est en préversion chez Microsoft.
-- Les clés FIDO2 n'ont pas de numéro de série lisible de façon standard : étiquetez chaque clé avec son numéro.
-  L'identification par branchement ne marche que pour les clés enregistrées par l'application.
+- Le numéro gravé sur la clé n'est pas lisible par logiciel : il est saisi une fois, à l'ajout au stock
+  (le code DataMatrix gravé à côté contient ce numéro, une douchette 2D le saisit directement).
+  L'application l'associe au n° de série USB de la clé, propre à chaque clé Thales : ensuite, brancher
+  la clé suffit à la reconnaître. Une clé sans n° USB lisible (YubiKey par défaut) n'est reconnue que si
+  elle a été enregistrée sur un compte par l'application.
 - Testé avec des clés Thales eToken FIDO et YubiKey, pas avec tous les modèles.
 
 ## Contrôle

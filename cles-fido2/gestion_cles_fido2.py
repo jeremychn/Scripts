@@ -69,6 +69,64 @@ NOMS_METHODES = {
     "securityQuestion": "Questions de sécurité",
 }
 
+# Modèles des clés les plus répandues, par AAGUID (liste Microsoft « FIDO2 security key vendors », 12/2026).
+# Complétée à l'usage par les modèles vus dans Entra et le stock.
+MODELES = {
+    # Thales
+    "a6c5f5d8-2ad0-48b6-8257-e502c8970931": "eToken FIDO NFC Enterprise",
+    "b113a455-cfb6-4c17-8cba-cd952feb7d48": "eToken FIDO NFC",
+    "efb96b10-a9ee-4b6c-a4a9-d32125ccd4a4": "SafeNet eToken FIDO",
+    "74820b05-a6c9-40f9-8fb0-9f86aca93998": "SafeNet eToken Fusion",
+    "23786452-f02d-4344-87ed-aaf703726881": "SafeNet eToken Fusion CC",
+    "9152406a-de8e-46dd-8685-3875c067e486": "SafeNet eToken Fusion NFC 930C FIDO2.1",
+    "050dd0bc-ff20-4265-8d5d-305c4b215192": "eToken Fusion FIPS",
+    "10c70715-2a9a-4de1-b0aa-3cff6d496d39": "eToken Fusion NFC FIPS",
+    "146e77ef-11eb-4423-b847-ce77864e9411": "eToken Fusion NFC PIV",
+    "c3f47802-de73-4dfc-ba22-671fe3304f90": "eToken Fusion NFC PIV Enterprise",
+    "d716019a-9f4e-4041-9750-17c78f8ae81a": "eToken Fusion BIO",
+    "33d6d7d0-279f-4ef3-96b3-2d3282f4bde6": "Thales eToken Fusion BIO Enterprise",
+    "4d41190c-7beb-4a84-8018-adf265a6352d": "Thales IDPrime FIDO Bio",
+    # Yubico
+    "19083c3d-8383-4b18-bc03-8f1c9ab2fd1b": "YubiKey 5 Series",
+    "cb69481e-8ff7-4039-93ec-0a2729a154a8": "YubiKey 5 Series",
+    "ee882879-721c-4913-9775-3dfcce97072a": "YubiKey 5 Series",
+    "ff4dac45-ede8-4ec2-aced-cf66103f4335": "YubiKey 5 Series",
+    "2fc0579f-8113-47ea-b116-bb5a8db9202a": "YubiKey 5 Series with NFC",
+    "a25342c0-3cdc-4414-8e46-f4807fca511c": "YubiKey 5 Series with NFC",
+    "d7781e5d-e353-46aa-afe2-3ca49f13332a": "YubiKey 5 Series with NFC",
+    "fa2b99dc-9e39-4257-8f92-4a30d23c4118": "YubiKey 5 Series with NFC",
+    "1ac71f64-468d-4fe0-bef1-0e5f2f551f18": "YubiKey 5 Series with NFC (Enterprise Profile)",
+    "41e39911-c669-4811-b860-c6ad0b411b96": "YubiKey 5 Series with NFC (Enterprise Profile)",
+    "6ab56fad-881f-4a43-acb2-0be065924522": "YubiKey 5 Series with NFC (Enterprise Profile)",
+    "662ef48a-95e2-4aaa-a6c1-5b9c40375824": "YubiKey 5 Series with NFC - Enhanced PIN",
+    "c1f9a0bc-1dd2-404a-b27f-8e29047a43fd": "YubiKey 5 FIPS Series with NFC",
+    "fcc0118f-cd45-435b-8da1-9782b2da0715": "YubiKey 5 FIPS Series with NFC",
+    "a4e9fc6d-4cbe-4758-b8ba-37598bb5bbaa": "Security Key NFC by Yubico",
+    "b7d3f68e-88a6-471e-9ecf-2df26d041ede": "Security Key NFC by Yubico",
+    "e77e3c64-05e3-428b-8824-0cbeb04b829d": "Security Key NFC by Yubico",
+    "0bb43545-fd2c-4185-87dd-feb0b2916ace": "Security Key NFC by Yubico - Enterprise Edition",
+    "47ab2fb4-66ac-4184-9ae1-86be814012d5": "Security Key NFC by Yubico - Enterprise Edition",
+    "ed042a3a-4b22-4455-bb69-a267b652ae7e": "Security Key NFC by Yubico - Enterprise Edition",
+    "b92c3f9a-c014-4056-887f-140a2501163b": "Security Key by Yubico",
+    "f8a011f3-8c0a-4d15-8006-17111f9edc7d": "Security Key by Yubico",
+    "7409272d-1ff9-4e10-9fc9-ac0019c124fd": "YubiKey Bio Series - FIDO Edition",
+    "d8522d9f-575b-4866-88a9-ba99fa02f35b": "YubiKey Bio Series - FIDO Edition",
+    "dd86a2da-86a0-4cbe-b462-4bd31f57bc6f": "YubiKey Bio Series - FIDO Edition",
+    # Feitian
+    "12755c32-8ad1-46eb-881c-e0b38d848b09": "Feitian ePass FIDO Authenticator",
+    "78ba3993-d784-4f44-8d6e-cc0a8ad5230e": "Feitian ePass FIDO-NFC",
+    "833b721a-ff5f-4d00-bb2e-bdda3ec01e29": "Feitian ePass FIDO2 Authenticator",
+    "ee041bce-25e5-4cdb-8f86-897fd6418464": "Feitian ePass FIDO2-NFC Authenticator",
+    "77010bd7-212a-4fc9-b236-d2ca5e9d4084": "Feitian BioPass FIDO2 Authenticator",
+    # Autres
+    "42b4fb4a-2866-43b2-9bf7-6c6669c2e5d3": "Google Titan Security Key v2",
+    "ab32f0c6-2239-afbb-c470-d2ef4e254db7": "TOKEN2 FIDO2 Security Key",
+    "eabb46cc-e241-80bf-ae9e-96fa6d2975cf": "TOKEN2 PIN Plus Security Key Series",
+    "7787a482-13e8-4784-8a06-c7ed49a7aaf4": "Swissbit iShield Key 2",
+    "931327dd-c89b-406c-a81e-ed7058ef36c6": "Swissbit iShield Key FIDO2",
+    "2cd2f727-f6ca-44da-8f48-5c2e5da000a2": "Nitrokey 3 AM",
+}
+
 
 # --------------------------------------------------------------------------- Graph
 
@@ -360,10 +418,19 @@ def numero_neuf(lignes, stock=None):
     return f"CLE-{max(nums, default=0) + 1:04d}"
 
 
-def prochain_numero(lignes, stock=None):
-    """Première clé « En stock », sinon un numéro neuf."""
-    libres = sorted(n for n, c in (stock or {}).items() if c["etat"] == "En stock")
-    return libres[0] if libres else numero_neuf(lignes, stock)
+def numero_grave(texte):
+    """N° gravé sur la clé, scanné (DataMatrix) ou tapé : « 837 tpp 66 » -> « 837TPP66 »."""
+    return re.sub(r"\s+", "", texte or "").upper()
+
+
+def serie_usb(dev):
+    """N° de série USB : propre à chaque clé Thales, lisible sans PIN ni appui (souvent vide sur YubiKey)."""
+    return (dev.descriptor.serial_number or "").strip()
+
+
+def cle_par_usb(stock, usb):
+    """N° de la clé du stock qui a ce n° USB, sinon None."""
+    return next((n for n, c in stock.items() if usb and c.get("usb") == usb), None)
 
 
 # --------------------------------------------------------------------------- Passe d'accès temporaire (TAP)
@@ -385,7 +452,7 @@ RP_ID = "login.microsoft.com"
 def infos_cle(dev):
     from fido2.ctap2 import Ctap2
     info = Ctap2(dev).info
-    return {"aaguid": str(info.aaguid).lower(), "pin": bool(info.options.get("clientPin"))}
+    return {"aaguid": str(info.aaguid).lower(), "pin": bool(info.options.get("clientPin")), "usb": serie_usb(dev)}
 
 
 def identifier(ctap, candidats):
@@ -437,15 +504,6 @@ def ecrire_stock(stock):
 def stock_maj(stock, num, **champs):
     c = stock.setdefault(num, {"etat": "En stock", "upn": "", "modele": "", "note": ""})
     c.update(champs, maj=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"))
-
-
-def plage(debut, fin):
-    """CLE-0010 .. CLE-0015 -> liste des numéros (même préfixe et même largeur)."""
-    a, b = re.fullmatch(r"(.*?)(\d+)", debut), re.fullmatch(r"(.*?)(\d+)", fin)
-    if not a or not b or a.group(1) != b.group(1) or int(b.group(2)) < int(a.group(2)):
-        raise ValueError("Plage invalide : donnez deux numéros de même forme, ex. CLE-0010 et CLE-0060.")
-    largeur = len(a.group(2))
-    return [f"{a.group(1)}{i:0{largeur}d}" for i in range(int(a.group(2)), int(b.group(2)) + 1)]
 
 
 def synchro_stock(stock, lignes):
@@ -570,6 +628,33 @@ def journaliser(operateur, action, upn, cle, modele, resultat):
 
 # --------------------------------------------------------------------------- Interface
 
+# Attribuée : couleur normale, seuls les états à surveiller ressortent
+COULEURS_ETAT = {"En stock": "#2e7d32", "À récupérer": "#e65100", "Perdue": "#c62828", "HS": "#757575"}
+
+
+def styler(root):
+    """Thème Windows 11 (sv-ttk), sinon thème Windows classique ; police Segoe UI, listes aérées."""
+    style = ttk.Style(root)
+    try:
+        import sv_ttk
+        sv_ttk.set_theme("light")
+    except ImportError:
+        if "vista" in style.theme_names():
+            style.theme_use("vista")
+    from tkinter import font
+    for nom in ("TkDefaultFont", "TkTextFont", "TkMenuFont", "TkHeadingFont"):
+        try:
+            font.nametofont(nom).configure(family="Segoe UI", size=10)
+        except tk.TclError:
+            pass
+    haut = font.nametofont("TkDefaultFont").metrics("linespace")
+    style.configure("Treeview", rowheight=haut + 10)
+    style.configure("Treeview.Heading", font=("Segoe UI", 10, "bold"))
+    style.configure("Titre.TLabel", font=("Segoe UI", 14, "bold"))
+    style.configure("Compte.TLabel", foreground="#555555")
+    style.configure("Etat.TLabel", background="#eef1f5", padding=(10, 5))
+
+
 class Appli:
     def __init__(self, root):
         self.root, self.g, self.operateur, self.progres = root, Graph(), "", None
@@ -580,12 +665,15 @@ class Appli:
         self.fiches_lot, self.temporaires = None, []  # fiches d'un lot en cours ; fichiers de fiches à effacer
         root.protocol("WM_DELETE_WINDOW", self.quitter)
         root.title("Gestion des clés FIDO2" + (" (administrateur)" if est_admin() else ""))
-        root.geometry("1200x650")
+        root.geometry("1280x720")
+        root.minsize(1000, 500)
+        styler(root)
 
-        haut = ttk.Frame(root, padding=6)
+        haut = ttk.Frame(root, padding=(12, 10, 12, 6))
         haut.pack(fill="x")
-        ttk.Button(haut, text="Se connecter", command=self.connecter).pack(side="left")
-        self.l_compte = ttk.Label(haut, text="Non connecté")
+        ttk.Label(haut, text="Clés FIDO2", style="Titre.TLabel").pack(side="left", padx=(0, 16))
+        ttk.Button(haut, text="Se connecter", command=self.connecter, style="Accent.TButton").pack(side="left")
+        self.l_compte = ttk.Label(haut, text="Non connecté", style="Compte.TLabel")
         self.l_compte.pack(side="left", padx=10)
         self.b_complet = ttk.Button(haut, text="Relecture complète", command=lambda: self.actualiser(True))
         self.b_complet.pack(side="right")
@@ -596,7 +684,7 @@ class Appli:
         ttk.Entry(haut, textvariable=self.filtre, width=30).pack(side="right", padx=(0, 10))
         ttk.Label(haut, text="Rechercher :").pack(side="right", padx=4)
 
-        self.onglets = ttk.Notebook(root, padding=(6, 0))
+        self.onglets = ttk.Notebook(root, padding=(12, 0))
         self.onglets.pack(fill="both", expand=True)
         self.physiques = tk.BooleanVar(value=False)
         self.sans_cle = tk.BooleanVar(value=False)
@@ -608,23 +696,26 @@ class Appli:
         self.tri = {self.arbre_cles: ("nom", False), self.arbre_comptes: ("nom", False),
                     self.arbre_stock: ("cle", False)}
 
-        bas = ttk.Frame(root, padding=6)
+        bas = ttk.Frame(root, padding=(12, 8, 12, 10))
         bas.pack(fill="x")
-        self.actions = [
-            ttk.Button(bas, text="Ajouter une clé…", command=self.ajouter),
-            ttk.Button(bas, text="Ajouter un lot (CSV)…", command=self.ajouter_lot),
-            ttk.Button(bas, text="Retirer la sélection", command=self.retirer),
-            ttk.Button(bas, text="Contrôler et mettre en stock…", command=self.controler_stock),
-            ttk.Button(bas, text="Ajouter au stock (n° seuls)…", command=self.ajouter_stock),
-            ttk.Button(bas, text="Exporter l'onglet…", command=self.exporter),
-        ]
-        for b in self.actions:
-            b.pack(side="left", padx=(0, 6))
+        self.actions = []
+        groupes = [[("Ajouter une clé…", self.ajouter), ("Ajouter un lot (CSV)…", self.ajouter_lot),
+                    ("Retirer la sélection", self.retirer)],
+                   [("Ajouter au stock…", self.controler_stock)],
+                   [("Exporter l'onglet…", self.exporter)]]
+        for n, groupe in enumerate(groupes):
+            if n:
+                ttk.Separator(bas, orient="vertical").pack(side="left", fill="y", padx=8)
+            for texte, cmd in groupe:
+                principal = cmd in (self.ajouter, self.controler_stock)
+                b = ttk.Button(bas, text=texte, command=cmd, style="Accent.TButton" if principal else "TButton")
+                b.pack(side="left", padx=(0, 6))
+                self.actions.append(b)
         ttk.Button(bas, text="Réinitialiser une clé physique…", command=self.reinitialiser).pack(side="right")
         ttk.Button(bas, text="Identifier la clé branchée…", command=self.identifier_cle).pack(side="right", padx=6)
 
         self.etat = ttk.Label(root, text="Connectez-vous avec un compte Administrateur d'authentification.",
-                              relief="sunken", anchor="w", padding=3)
+                              style="Etat.TLabel", anchor="w")
         self.etat.pack(fill="x", side="bottom")
         self.activer(False)
 
@@ -632,8 +723,11 @@ class Appli:
         cadre = ttk.Frame(self.onglets)
         self.onglets.add(cadre, text=titre)
         ttk.Checkbutton(cadre, text=libelle_filtre, variable=var_filtre,
-                        command=self.afficher).pack(anchor="w", pady=4)
+                        command=self.afficher).pack(anchor="w", pady=6)
         arbre = ttk.Treeview(cadre, columns=[c[0] for c in colonnes], show="headings")
+        arbre.tag_configure("pair", background="#f5f7fa")
+        for etat, couleur in COULEURS_ETAT.items():
+            arbre.tag_configure(etat, foreground=couleur)
         for cle, t, larg in colonnes:
             arbre.heading(cle, text=t, command=lambda c=cle, a=arbre: self.trier(a, c))
             arbre.column(cle, width=larg, anchor="w")
@@ -783,6 +877,7 @@ class Appli:
                 etats.add_command(label=e, command=lambda e=e: self.stock_etat(x["cle"], e))
             menu.add_cascade(label=f"Changer l'état de {x['cle']}", menu=etats)
             menu.add_command(label="Modifier la note…", command=lambda: self.stock_note(x["cle"]))
+            menu.add_command(label=f"Renommer {x['cle']} (n° gravé)…", command=lambda: self.stock_renommer(x["cle"]))
             menu.add_separator()
             menu.add_command(label=f"Supprimer du stock ({len(arbre.selection())})…", command=self.stock_supprimer)
         else:
@@ -866,9 +961,12 @@ class Appli:
         arbre.delete(*arbre.get_children())
         col, inv = self.tri[arbre]
         vis = {id(x) for x in visibles}
+        n = 0
         for i, x in sorted(enumerate(source), key=lambda e: e[1][col].lower(), reverse=inv):
             if id(x) in vis:
-                arbre.insert("", "end", iid=str(i), values=[x[c[0]] for c in colonnes])
+                tags = (("pair",) if n % 2 else ()) + ((x["etat"],) if x.get("etat") in COULEURS_ETAT else ())
+                arbre.insert("", "end", iid=str(i), values=[x[c[0]] for c in colonnes], tags=tags)
+                n += 1
 
     def afficher(self):
         self.vue = vue_comptes(self.inv["comptes"], self.lignes)
@@ -877,6 +975,9 @@ class Appli:
         self.vue_stock = [{"cle": n, **{k: str(c.get(k) or "") for k in ("etat", "upn", "modele", "maj", "note")}}
                           for n, c in sorted(self.stock.items())]
         self.remplir(self.arbre_stock, self.vue_stock, self.visibles_stock(), COLONNES_STOCK)
+        for i, (titre, arbre) in enumerate((("Clés", self.arbre_cles), ("Comptes", self.arbre_comptes),
+                                            ("Stock", self.arbre_stock))):
+            self.onglets.tab(i, text=f"  {titre} ({len(arbre.get_children())})  ")
 
     def trier(self, arbre, col):
         c, inv = self.tri[arbre]
@@ -911,8 +1012,8 @@ class Appli:
         self.root.destroy()
         sys.exit(0)
 
-    def ajouter(self, upn=None):
-        if not self.mode_ajout():
+    def ajouter(self, upn=None, mode_choisi=False):
+        if not mode_choisi and not self.mode_ajout():
             return
         if not upn:
             sel = self.arbre_comptes.selection() if self.onglets.index("current") == 1 else ()
@@ -920,23 +1021,41 @@ class Appli:
                                          initialvalue=self.vue[int(sel[0])]["upn"] if sel else "")
         if not upn:
             return
-        libres = sorted(n for n, c in self.stock.items() if c["etat"] == "En stock")
-        if libres:  # clé disponible suivante, sans rien demander
-            num = libres[0]
+        if est_admin():
+            num = None  # la clé branchée donne son n° (n° USB connu du stock, sinon n° gravé)
         else:
-            num = simpledialog.askstring("Ajouter une clé", "Aucune clé « En stock ».\n\nN° de la clé à utiliser :",
-                                         parent=self.root, initialvalue=numero_neuf(self.lignes, self.stock))
-            if not num:
-                return
-            num = num.strip()
-        etat = self.stock.get(num, {}).get("etat")
-        if etat and etat != "En stock" and not messagebox.askyesno(
-                "Stock", f"La clé {num} est notée « {etat} » dans le stock. L'utiliser quand même ?",
-                icon="warning", parent=self.root):
-            return
+            libres = sorted(n for n, c in self.stock.items() if c["etat"] == "En stock")
+            if libres:  # clé disponible suivante, sans rien demander
+                num = libres[0]
+            else:
+                num = numero_grave(simpledialog.askstring(
+                    "Ajouter une clé", "Aucune clé « En stock ».\n\nN° gravé sur la clé à utiliser :",
+                    parent=self.root))
+                if not num:
+                    return
         res = self.ajouter_une(upn.strip(), num)
         if res not in ("Arrêt", "Passée", "Enregistrée"):
-            messagebox.showinfo("Ajout", f"{num} → {upn} : {res}")
+            messagebox.showinfo("Ajout", f"{num or 'Clé'} → {upn} : {res}")
+
+    def cle_utilisable(self, num, upn=""):
+        """False si la clé est sur un autre compte dans Entra, ou si son état de stock est refusé."""
+        autre = next((l for l in self.lignes if l["cle"] == num and l["upn"].lower() != upn.lower()), None)
+        if autre:
+            messagebox.showerror("Stock", f"La clé {num} est enregistrée sur le compte de {autre['nom']} "
+                                 f"({autre['upn']}). Retirez-la de ce compte d'abord.", parent=self.root)
+            return False
+        etat = self.stock.get(num, {}).get("etat")
+        qui = self.porteur(num)
+        return not etat or etat == "En stock" or messagebox.askyesno(
+            "Stock", f"La clé {num} est notée « {etat} » dans le stock" + (f", attribuée à {qui}" if qui else "") +
+                     ".\n\nL'utiliser quand même ?", icon="warning", parent=self.root)
+
+    def porteur(self, num):
+        """« Nom (compte) » du porteur de la clé : d'après Entra, sinon d'après le stock."""
+        l = next((x for x in self.lignes if x["cle"] == num), None)
+        if l:
+            return f"{l['nom']} ({l['upn']})" if l["nom"] else l["upn"]
+        return self.stock.get(num, {}).get("upn", "")
 
     def ajouter_lot(self):
         chemin = filedialog.askopenfilename(title="Lot de clés (UPN;NumeroCle)",
@@ -953,7 +1072,7 @@ class Appli:
         bilan, self.fiches_lot = [], []
         try:
             for l in lot:
-                res = self.ajouter_une(l["UPN"].strip(), l["NumeroCle"].strip())
+                res = self.ajouter_une(l["UPN"].strip(), numero_grave(l["NumeroCle"]))
                 if res == "Arrêt":
                     break
                 bilan.append(f"{l['NumeroCle']} → {l['UPN']} : {res}")
@@ -968,6 +1087,12 @@ class Appli:
 
     def ajouter_une(self, upn, num):
         """Ajoute une clé ; renvoie le résultat en texte ('Arrêt' pour stopper un lot)."""
+        if upn.lower() == self.operateur.lower():  # l'API refuse l'enregistrement sur son propre compte (405)
+            res = ("Impossible sur votre propre compte : Microsoft n'autorise l'enregistrement au nom d'un "
+                   "utilisateur que pour les autres comptes. Utilisez un compte de test, ou enregistrez la clé "
+                   "vous-même sur https://mysignins.microsoft.com/security-info.")
+            messagebox.showwarning("Ajout", res, parent=self.root)
+            return "Passée : propre compte"
         try:
             u, existantes = cles_du_compte(self.g, upn)
         except Exception as e:
@@ -976,6 +1101,8 @@ class Appli:
         self.remplacer_compte(u, existantes)
         if any(l["cle"] == num for l in existantes):
             return "Déjà enregistrée"
+        if num and not self.cle_utilisable(num, upn):  # aussi pour les lots CSV
+            return f"Passée : clé {num} refusée"
         if est_admin():
             return self.ajouter_direct(u, upn, num)
 
@@ -1023,23 +1150,40 @@ class Appli:
     def ajouter_direct(self, u, upn, num):
         """Mode administrateur : l'appli pose un PIN provisoire et crée la clé d'accès elle-même."""
         nom = u.get("displayName") or upn
+        cle = f"la clé {num}" if num else "une clé"
         rep = messagebox.askyesnocancel(
-            f"Clé {num}", f"Ajouter la clé {num} à {nom} ({upn}) ?\n\n"
-                          f"Oui = continuer   Non = passer cette clé   Annuler = arrêter", parent=self.root)
+            "Ajout", f"Ajouter {cle} à {nom} ({upn}) ?\n\n"
+                     f"Oui = continuer   Non = passer   Annuler = arrêter", parent=self.root)
         if rep is None:
             return "Arrêt"
         if not rep:
             return "Passée"
 
-        etapes = [f"Branchez la clé {num} (une seule clé sur le PC)", "Préparation de la clé (PIN provisoire)",
-                  f"Touchez la clé {num} pour valider", "Enregistrement dans Entra"]
-        pin, m, res, modele = pin_provisoire(), None, "", ""
-        self.guide_ouvrir(f"Clé {num}  →  {nom}", etapes)
+        etapes = [f"Branchez {cle} (une seule clé sur le PC)", "Préparation de la clé (PIN provisoire)",
+                  "Touchez la clé pour valider", "Enregistrement dans Entra"]
+        pin, m, res, modele, usb = pin_provisoire(), None, "", "", ""
+        self.guide_ouvrir(f"Ajout  →  {nom}", etapes)
         try:
             if not self.attendre_condition(lambda: len(cles_branchees()) == 1, "En attente de la clé"):
                 res = "Passée : aucune clé ou plusieurs clés branchées"
             else:
                 dev = cles_branchees()[0]
+                usb = serie_usb(dev)
+                connue = cle_par_usb(self.stock, usb)
+                if num and connue and connue != num:
+                    self.guide_fermer()
+                    return f"Passée : la clé branchée est la {connue}, pas la {num}"
+                if not num:
+                    self.guide_fermer()
+                    num = connue or numero_grave(simpledialog.askstring(
+                        "Clé inconnue du stock", "N° gravé sur la clé (scannez le code ou tapez-le) :",
+                        parent=self.root))
+                    if not num:
+                        return "Passée : pas de n° de clé"
+                    if not self.cle_utilisable(num, upn):
+                        return f"Passée : clé {num} refusée"
+                    self.guide_ouvrir(f"Clé {num}  →  {nom}", etapes)
+                    self.guide_etape(0, "Clé reconnue." if connue else "")
                 if a_un_pin(dev):
                     self.guide_fermer()
                     if not messagebox.askyesno(f"Clé {num}", "Cette clé a déjà un PIN : elle a déjà servi.\n\n"
@@ -1074,7 +1218,7 @@ class Appli:
             self.guide_fermer()
 
         if res == "Enregistrée":
-            self.cle_remise(u, upn, num, modele, pin, cred)
+            self.cle_remise(u, upn, num, modele, pin, cred, usb)
         elif res.startswith("Échec"):
             messagebox.showerror(f"Clé {num}", f"{res}\n\nSi le PIN a été posé, c'est {pin} "
                                  "(ou réinitialisez la clé avant de recommencer).", parent=self.root)
@@ -1086,10 +1230,11 @@ class Appli:
         self.info(f"{num} → {upn} : {res}")
         return res
 
-    def cle_remise(self, u, upn, num, modele, pin, cred=""):
-        """Après un ajout réussi : stock à jour (avec l'identifiant pour « Identifier la clé »),
+    def cle_remise(self, u, upn, num, modele, pin, cred="", usb=""):
+        """Après un ajout réussi : stock à jour (identifiant et n° USB pour « Identifier la clé »),
         PIN à l'écran, fiche de remise (tout de suite, ou en fin de lot)."""
-        stock_maj(self.stock, num, etat="Attribuée", upn=upn, modele=modele, credential=cred)
+        stock_maj(self.stock, num, etat="Attribuée", upn=upn, modele=modele, credential=cred,
+                  **({"usb": usb} if usb else {}))
         ecrire_stock(self.stock)
         self.afficher()
         fiche = {"nom": u.get("displayName") or upn, "upn": upn, "cle": num, "modele": modele, "pin": pin}
@@ -1123,33 +1268,6 @@ class Appli:
         self.root.destroy()
 
     # -- stock
-    def ajouter_stock(self):
-        debut = simpledialog.askstring("Ajouter au stock", "Premier n° de clé :", parent=self.root,
-                                       initialvalue=prochain_numero(self.lignes))
-        if not debut:
-            return
-        fin = simpledialog.askstring("Ajouter au stock", "Dernier n° (vide pour une seule clé) :",
-                                     parent=self.root) or debut
-        dernier_modele = next((c["modele"] for c in reversed(list(self.stock.values())) if c.get("modele")),
-                              "eToken FIDO NFC Enterprise")
-        modele = simpledialog.askstring("Ajouter au stock", "Modèle :", parent=self.root,
-                                        initialvalue=dernier_modele)
-        if modele is None:
-            return
-        try:
-            nums = plage(debut.strip(), fin.strip())
-        except ValueError as e:
-            messagebox.showerror("Stock", str(e), parent=self.root)
-            return
-        nouveaux = [n for n in nums if n not in self.stock]
-        for n in nouveaux:
-            stock_maj(self.stock, n, etat="En stock", modele=modele.strip())
-        ecrire_stock(self.stock)
-        journaliser(self.operateur, "Entrée en stock", "", f"{nums[0]} à {nums[-1]}", modele, f"{len(nouveaux)} clé(s)")
-        self.afficher()
-        self.info(f"{len(nouveaux)} clé(s) ajoutée(s) au stock" +
-                  (f", {len(nums) - len(nouveaux)} déjà connue(s)." if len(nouveaux) < len(nums) else "."))
-
     def exiger_admin(self, action):
         if est_admin():
             return True
@@ -1159,34 +1277,42 @@ class Appli:
         return False
 
     def modeles_connus(self):
-        """AAGUID -> nom du modèle, d'après Entra et le stock."""
-        m = {c.get("aaguid"): c["modele"] for c in self.stock.values() if c.get("aaguid") and c.get("modele")}
+        """AAGUID -> nom du modèle : liste intégrée, complétée par le stock et Entra."""
+        m = dict(MODELES)
+        m.update({c.get("aaguid"): c["modele"] for c in self.stock.values() if c.get("aaguid") and c.get("modele")})
         m.update({l["aaguid"]: l["modele"] for l in self.lignes if l.get("aaguid") and l["modele"]})
         return m
 
     def controler_stock(self):
-        """Clés neuves une par une : contrôle, modèle détecté, réinitialisation si besoin, n°, stock."""
-        if not self.exiger_admin("Le contrôle des clés"):
+        """Ajout au stock, clé par clé : lecture du n° USB et du modèle, réinitialisation si besoin,
+        saisie du n° gravé, puis « Suivant » pour la clé d'après."""
+        if not self.exiger_admin("L'ajout au stock"):
             return
-        ajoutees = []
-        while True:
-            self.guide_ouvrir("Contrôle et mise en stock", [
-                "Branchez une clé neuve (une seule sur le PC)", "Contrôle de la clé", "N° et mise en stock"])
+        ajoutees, suite = [], True
+        while suite:
+            self.guide_ouvrir("Ajouter au stock", ["Branchez une clé (une seule sur le PC)", "Lecture de la clé"])
             try:
                 if not self.attendre_condition(lambda: len(cles_branchees()) == 1, "En attente de la clé", 120):
                     break
                 self.guide_etape(1)
                 inf = self.attendre_fond(lambda: infos_cle(cles_branchees()[0]))
             except Exception as e:
-                tracer_erreur("Contrôle d'une clé")
+                tracer_erreur("Lecture d'une clé")
                 self.guide_fermer()
-                messagebox.showerror("Contrôle", f"Clé illisible ou défectueuse : {e}\n\nMettez-la de côté "
+                messagebox.showerror("Ajouter au stock", f"Clé illisible ou défectueuse : {e}\n\nMettez-la de côté "
                                      "(état HS si elle a un n°).", parent=self.root)
                 inf = None
             finally:
                 self.guide_fermer()
+            deja = inf and cle_par_usb(self.stock, inf["usb"])
+            if deja:
+                qui = self.porteur(deja)
+                messagebox.showinfo("Ajouter au stock", f"Clé déjà connue : {deja}\n\n"
+                                    f"État : {self.stock[deja]['etat']}" + (f"\nAttribuée à : {qui}" if qui else ""),
+                                    parent=self.root)
+                inf = None
             if inf and inf["pin"]:
-                if not messagebox.askyesno("Contrôle", "Cette clé a déjà un PIN : elle a déjà servi.\n\n"
+                if not messagebox.askyesno("Ajouter au stock", "Cette clé a déjà un PIN : elle a déjà servi.\n\n"
                                            "La réinitialiser pour la mettre en stock ?", parent=self.root):
                     inf = None
                 elif not self.reset_guide():
@@ -1196,31 +1322,64 @@ class Appli:
                     "Modèle", "Modèle non reconnu, nom à enregistrer :", parent=self.root,
                     initialvalue=next((c["modele"] for c in reversed(list(self.stock.values())) if c.get("modele")),
                                       ""))
-                num = simpledialog.askstring("Mise en stock", f"Clé OK ({modele}).\n\nN° à coller sur cette clé :",
-                                             parent=self.root, initialvalue=numero_neuf(self.lignes, self.stock))
-                if not num:
+                num, suite = self.saisie_stock(
+                    f"Clé lue : {modele or 'modèle inconnu'}",
+                    f"N° USB : {inf['usb'] or 'non lisible (la clé ne sera reconnue que par son n° gravé)'}"
+                    f"\n{len(ajoutees)} clé(s) ajoutée(s) pour l'instant.\n\n"
+                    "N° gravé sur la clé (scannez le code ou tapez-le) :",
+                    "" if inf["usb"] else numero_neuf(self.lignes, self.stock))
+                if suite is None:  # Échap ou fermeture : rien n'est enregistré
                     break
-                num = num.strip()
-                if num in self.stock and not messagebox.askyesno(
-                        "Mise en stock", f"{num} existe déjà dans le stock ({self.stock[num]['etat']}). "
-                                         "Le remplacer par cette clé ?", icon="warning", parent=self.root):
-                    continue
-                stock_maj(self.stock, num, etat="En stock", upn="", modele=modele or "", aaguid=inf["aaguid"],
-                          credential="", note=f"contrôlée le {datetime.date.today():%d/%m/%Y}")
-                ecrire_stock(self.stock)
-                journaliser(self.operateur, "Contrôle et mise en stock", "", num, modele, "En stock")
-                ajoutees.append(num)
-                self.afficher()
-            suite = messagebox.askyesno("Mise en stock", (f"Clé {ajoutees[-1]} en stock : collez son étiquette.\n\n"
-                                                          if inf and ajoutees else "") +
-                                        "Retirez la clé. Contrôler une autre clé ?", parent=self.root)
-            self.guide_ouvrir("Contrôle et mise en stock", ["Retirez la clé du PC"])
-            self.attendre_condition(lambda: not cles_branchees(), "En attente du retrait")
-            self.guide_fermer()
-            if not suite:
-                break
+                if num and (num not in self.stock or messagebox.askyesno(
+                        "Ajouter au stock", f"{num} existe déjà dans le stock ({self.stock[num]['etat']}). "
+                                            "Le remplacer par cette clé ?", icon="warning", parent=self.root)):
+                    stock_maj(self.stock, num, etat="En stock", upn="", modele=modele or "", aaguid=inf["aaguid"],
+                              credential="", usb=inf["usb"], note=f"ajoutée le {datetime.date.today():%d/%m/%Y}")
+                    ecrire_stock(self.stock)
+                    journaliser(self.operateur, "Ajout au stock", "", num, modele, "En stock")
+                    ajoutees.append(num)
+                    self.afficher()
+            if suite:
+                self.guide_ouvrir("Ajouter au stock", ["Retirez la clé du PC"])
+                self.attendre_condition(lambda: not cles_branchees(), "En attente du retrait")
+                self.guide_fermer()
         if ajoutees:
-            self.info(f"{len(ajoutees)} clé(s) contrôlée(s) et mise(s) en stock : {', '.join(ajoutees)}.")
+            self.info(f"{len(ajoutees)} clé(s) ajoutée(s) au stock : {', '.join(ajoutees)}.")
+
+    def saisie_stock(self, titre, texte, initial=""):
+        """Fenêtre du n° gravé. Renvoie (n°, True) pour Suivant, (n°, False) pour Terminer,
+        ("", None) pour Échap ou fermeture."""
+        p = tk.Toplevel(self.root)
+        p.title("Ajouter au stock")
+        p.transient(self.root)
+        p.resizable(False, False)
+        ttk.Label(p, text=titre, font=("Segoe UI", 13, "bold"), padding=(24, 18, 24, 4)).pack(anchor="w")
+        ttk.Label(p, text=texte, padding=(24, 2, 24, 8), justify="left").pack(anchor="w")
+        valeur = tk.StringVar(value=initial)
+        champ = ttk.Entry(p, textvariable=valeur, font=("Consolas", 18), width=14)
+        champ.pack(padx=24, pady=4)
+        res = {"num": "", "suite": None}
+
+        def fin(suite):
+            if suite is not None:
+                res.update(num=numero_grave(valeur.get()), suite=suite)
+            p.destroy()
+
+        boutons = ttk.Frame(p, padding=(24, 10, 24, 18))
+        boutons.pack(fill="x")
+        ttk.Button(boutons, text="Suivant ▶", command=lambda: fin(True)).pack(side="right")
+        ttk.Button(boutons, text="Terminer", command=lambda: fin(False)).pack(side="right", padx=8)
+        p.bind("<Return>", lambda e: fin(True))  # une douchette termine son scan par Entrée
+        p.bind("<Escape>", lambda e: fin(None))
+        p.protocol("WM_DELETE_WINDOW", lambda: fin(None))
+        p.update_idletasks()
+        x = self.root.winfo_rootx() + (self.root.winfo_width() - p.winfo_reqwidth()) // 2
+        y = self.root.winfo_rooty() + (self.root.winfo_height() - p.winfo_reqheight()) // 2
+        p.geometry(f"+{max(x, 0)}+{max(y, 0)}")
+        p.grab_set()
+        champ.focus_force()
+        p.wait_window()
+        return res["num"], res["suite"]
 
     def identifier_cle(self):
         if not self.exiger_admin("L'identification d'une clé"):
@@ -1237,7 +1396,8 @@ class Appli:
 
             def chercher():
                 dev = cles_branchees()[0]
-                return infos_cle(dev), identifier(Ctap2(dev), candidats)
+                inf = infos_cle(dev)
+                return inf, cle_par_usb(self.stock, inf["usb"]) or identifier(Ctap2(dev), candidats)
 
             inf, num = self.attendre_fond(chercher)
         except Exception as e:
@@ -1249,6 +1409,9 @@ class Appli:
             messagebox.showerror("Identifier", f"Lecture impossible : {erreur}", parent=self.root)
         elif num:
             c = self.stock[num]
+            if inf["usb"] and not c.get("usb"):  # clé reconnue par son identifiant : on retient son n° USB
+                stock_maj(self.stock, num, usb=inf["usb"])
+                ecrire_stock(self.stock)
             porteur = next((l for l in self.lignes if l["cle"] == num), None)
             messagebox.showinfo("Identifier", f"Cette clé est la {num}.\n\nÉtat dans le stock : {c['etat']}\n"
                                 f"Modèle : {c.get('modele', '')}\n" +
@@ -1263,9 +1426,9 @@ class Appli:
             modele = self.modeles_connus().get(inf["aaguid"], "modèle inconnu")
             messagebox.showinfo("Identifier", f"Clé non reconnue ({modele}, "
                                 f"{'avec' if inf['pin'] else 'sans'} PIN).\n\n"
-                                + ("Elle semble vierge : fiez-vous à son étiquette." if not inf["pin"] else
+                                + ("Elle semble vierge : mettez-la en stock avec son n° gravé." if not inf["pin"] else
                                    "Elle a été enregistrée hors de l'appli, ou avant l'ajout de cette "
-                                   "fonction : fiez-vous à son étiquette, ou réinitialisez-la."), parent=self.root)
+                                   "fonction : fiez-vous à son n° gravé, ou réinitialisez-la."), parent=self.root)
 
     def stock_etat(self, num, etat):
         sur = [l for l in self.lignes if l["cle"] == num and l["type"] == "Clé physique"]
@@ -1296,6 +1459,30 @@ class Appli:
         ecrire_stock(self.stock)
         self.afficher()
         self.info(f"{len(nums)} ligne(s) supprimée(s) du stock.")
+
+    def stock_renommer(self, num):
+        """Change le n° d'une clé du stock, par exemple CLE-0001 -> n° gravé. Stock seulement :
+        une clé enregistrée sur un compte garde son nom dans Entra, il faut la retirer d'abord."""
+        qui = next((l for l in self.lignes if l["cle"] == num), None)
+        if qui:
+            messagebox.showerror("Renommer", f"La clé {num} est enregistrée sur le compte de {qui['nom']} "
+                                 f"({qui['upn']}) sous ce nom. Retirez-la du compte, renommez-la, puis "
+                                 "réenregistrez-la.", parent=self.root)
+            return
+        nouveau = numero_grave(simpledialog.askstring("Renommer", f"Nouveau n° pour {num} (n° gravé sur la clé) :",
+                                                      parent=self.root))
+        if not nouveau or nouveau == num:
+            return
+        if nouveau in self.stock:
+            messagebox.showerror("Renommer", f"{nouveau} existe déjà dans le stock.", parent=self.root)
+            return
+        self.stock[nouveau] = self.stock.pop(num)
+        stock_maj(self.stock, nouveau)
+        ecrire_stock(self.stock)
+        journaliser(self.operateur, "Renommage", self.stock[nouveau].get("upn", ""), f"{num} -> {nouveau}",
+                    self.stock[nouveau].get("modele", ""), "Fait")
+        self.afficher()
+        self.info(f"{num} renommée en {nouveau}.")
 
     def stock_note(self, num):
         note = simpledialog.askstring("Note", f"Note pour {num} :", parent=self.root,
@@ -1330,8 +1517,10 @@ class Appli:
                               f"« Perdue » dans le stock, puis on enregistre une nouvelle clé.",
                 icon="warning", parent=self.root):
             return
+        if not self.mode_ajout():  # avant le retrait : une relance en administrateur ne doit rien avoir coupé
+            return
         if self.supprimer_cle(l, "Perdue"):
-            self.ajouter(l["upn"])
+            self.ajouter(l["upn"], mode_choisi=True)
 
     def tap(self, upn, nom):
         rep = messagebox.askyesnocancel(
@@ -1402,25 +1591,38 @@ class Appli:
             messagebox.showinfo("Retrait", "Sélectionnez une ou plusieurs clés dans la liste.")
             return
         detail = "\n".join(f"• {l['cle']} ({l['modele']}) – {l['upn']}" for l in choix)
-        if not messagebox.askyesno("Retrait définitif",
-                                   f"Supprimer ces clés des comptes ?\n\n{detail}\n\n"
-                                   "Les personnes ne pourront plus se connecter avec.", icon="warning"):
-            return
-        physiques = [l for l in choix if l["type"] == "Clé physique"]
-        rendues = bool(physiques) and messagebox.askyesno(
-            "Retrait", "Les clés physiques ont-elles été rendues au service informatique ?\n\n"
-                       "Oui = elles repassent « En stock »   Non = notées « À récupérer »", parent=self.root)
+        texte = (f"Supprimer ces clés des comptes ?\n\n{detail}\n\n"
+                 "Les personnes ne pourront plus se connecter avec.")
+        if any(l["type"] == "Clé physique" for l in choix):
+            rep = messagebox.askyesnocancel(
+                "Retrait", texte + "\n\nOui = clé rendue, elle repasse « En stock »\n"
+                                   "Non = clé pas rendue, notée « À récupérer »\nAnnuler = ne rien faire",
+                icon="warning", parent=self.root)
+            if rep is None:
+                return
+            rendues = rep
+        else:
+            if not messagebox.askyesno("Retrait", texte, icon="warning", parent=self.root):
+                return
+            rendues = False
         faites = [l for l in choix if self.supprimer_cle(l, "En stock" if rendues else "À récupérer")]
-        if rendues:
-            for l in faites:
-                if l["type"] == "Clé physique":
-                    stock_maj(self.stock, l["cle"], upn="")
+        rendues_ici = [l["cle"] for l in faites if rendues and l["type"] == "Clé physique"]
+        for num in rendues_ici:  # remise en stock : plus de porteur
+            stock_maj(self.stock, num, upn="")
+        if rendues_ici:
             ecrire_stock(self.stock)
             self.afficher()
-            if messagebox.askyesno("Réutiliser la clé", "Pour réattribuer une clé, il faut la réinitialiser "
-                                   "(sinon l'appli le proposera au prochain ajout).\n\nLa réinitialiser maintenant ?",
-                                   parent=self.root):
-                self.reinitialiser()
+        msg = f"{len(faites)} clé(s) retirée(s)" + (" et remise(s) en stock" if rendues_ici else "")
+        if rendues_ici and not est_admin():
+            self.info(msg + ". Réinitialisation à faire en administrateur (proposée au prochain ajout).")
+            return
+        faits = []
+        for num in rendues_ici:  # clé en main : on la vide tout de suite pour la réattribuer
+            if self.reset_guide(num):
+                stock_maj(self.stock, num, credential="")
+                ecrire_stock(self.stock)
+                faits.append(num)
+        self.info(msg + (f", {len(faits)} réinitialisée(s)." if rendues_ici else "."))
 
     # -- réinitialisation
     def attendre_condition(self, condition, texte, delai=60):
@@ -1451,15 +1653,15 @@ class Appli:
         if self.reset_guide():
             messagebox.showinfo("Réinitialisation", "Clé réinitialisée. Elle peut être réattribuée.")
 
-    def reset_guide(self):
+    def reset_guide(self, num=""):
         """Guide retrait / rebranchement / appui, puis réinitialise la clé. True si réussi."""
         from fido2.ctap import CtapError
         from fido2.ctap2 import Ctap2
 
         erreur = None
-        self.guide_ouvrir("Réinitialisation de la clé", [
+        self.guide_ouvrir(f"Réinitialisation de la clé {num}".strip(), [
             "Retirez toutes les clés de sécurité du PC",
-            "Rebranchez la clé à réinitialiser",
+            f"Rebranchez la clé {num or 'à réinitialiser'}",
             "Touchez la clé pour confirmer (tout sera effacé)"])
         try:
             if not self.attendre_condition(lambda: not cles_branchees(), "En attente du retrait"):
@@ -1484,7 +1686,7 @@ class Appli:
         finally:
             self.guide_fermer()
 
-        journaliser(self.operateur, "Réinitialisation", "", "", "", erreur or "Clé réinitialisée")
+        journaliser(self.operateur, "Réinitialisation", "", num, "", erreur or "Clé réinitialisée")
         if erreur:
             self.info(erreur)
             messagebox.showerror("Réinitialisation", erreur, parent=self.root)
@@ -1513,6 +1715,10 @@ class Appli:
 
 
 if __name__ == "__main__":
+    try:
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)  # texte net sur écran haute résolution
+    except Exception:
+        pass
     racine = tk.Tk()
     Appli(racine)
     racine.mainloop()

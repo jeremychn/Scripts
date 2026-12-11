@@ -1,3 +1,4 @@
 msal>=1.28
 requests>=2.31
 fido2>=2.2,<3
+sv-ttk>=2.6
