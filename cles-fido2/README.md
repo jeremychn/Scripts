@@ -70,12 +70,14 @@ Une clé déjà utilisée est détectée au moment d'un ajout, et l'application 
 Tous ignorés par Git :
 
 - `cache-cles.json` : dernier inventaire, affiché au lancement (noms et adresses des comptes) ;
-- `stock-cles.json` : le stock de clés physiques ;
+- `stock-cles.json` : le stock de clés physiques (abîmé, l'application refuse de démarrer plutôt que de
+  repartir d'un stock vide) ;
 - `journal-cles.csv` : chaque action, avec l'opérateur et le résultat (jamais de PIN ni de code) ;
 - `erreurs.log` : détail technique des erreurs.
 
 Les PIN provisoires n'apparaissent qu'à l'écran et sur la fiche de remise, ouverte depuis un fichier
-temporaire effacé au bout de 5 minutes.
+temporaire effacé au bout de 5 minutes, ou au lancement suivant après un plantage. Un code temporaire copié
+est retiré du presse-papiers au bout d'une minute (l'historique Windows + V, s'il est activé, le garde).
 
 ## Limites
 

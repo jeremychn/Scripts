@@ -3,6 +3,7 @@ import os
 import re
 import sys
 import tempfile
+import time
 import types
 
 sys.modules.setdefault("tkinter", types.ModuleType("tkinter"))  # l'interface n'est pas testée ici
@@ -141,7 +142,7 @@ def demo():
 
     assert len(g.pin_provisoire()) == 6 and g.pin_provisoire().isdigit()
 
-    # Modèles intégrés : AAGUID au format de infos_cle (minuscules), Thales de l'APEI reconnue
+    # Modèles intégrés : AAGUID au format de infos_cle (minuscules), eToken FIDO NFC Enterprise reconnue
     assert all(re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", a) for a in g.MODELES)
     assert g.MODELES["a6c5f5d8-2ad0-48b6-8257-e502c8970931"] == "eToken FIDO NFC Enterprise"
 
@@ -167,7 +168,33 @@ def demo():
     g.STOCK = os.path.join(tempfile.mkdtemp(), "stock.json")
     assert g.lire_stock() == {}
     g.ecrire_stock(stock)
-    assert g.lire_stock() == stock
+    assert g.lire_stock() == stock and os.listdir(os.path.dirname(g.STOCK)) == ["stock.json"]
+    # Écriture interrompue : l'ancien stock reste ; fichier abîmé : refus, sans y toucher
+    try:
+        g.ecrire_stock({"CLE-0005": object()})
+        raise AssertionError("écriture impossible acceptée")
+    except TypeError:
+        assert g.lire_stock() == stock
+    for abime in ("{abîmé", "[]", ""):
+        with open(g.STOCK, "w", encoding="utf-8") as f:
+            f.write(abime)
+        try:
+            g.lire_stock()
+            raise AssertionError("stock abîmé accepté")
+        except RuntimeError:
+            assert open(g.STOCK, encoding="utf-8").read() == abime
+
+    # Fiches oubliées dans le dossier temporaire : effacées après 5 min, les autres fichiers restent
+    ancien_tmp, tempfile.tempdir = tempfile.tempdir, tempfile.mkdtemp()
+    try:
+        for nom, age in (("cles-fido2-a.html", 900), ("cles-fido2-b.html", 0), ("autre.html", 900)):
+            chemin = os.path.join(tempfile.tempdir, nom)
+            open(chemin, "w").close()
+            os.utime(chemin, (time.time() - age,) * 2)
+        g.effacer_fiches_oubliees()
+        assert sorted(os.listdir(tempfile.tempdir)) == ["autre.html", "cles-fido2-b.html"]
+    finally:
+        tempfile.tempdir = ancien_tmp
 
     # Fiche de remise : PIN et n° présents, texte échappé, une page par clé
     html = g.fiche_html([{"nom": "Jean <Dupont>", "upn": "j@x", "cle": "CLE-0005", "modele": "eToken", "pin": "012345"},

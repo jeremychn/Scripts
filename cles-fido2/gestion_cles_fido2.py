@@ -13,6 +13,7 @@ La réinitialisation d'une clé physique demande de lancer l'application en admi
 import csv
 import ctypes
 import datetime
+import glob
 import json
 import os
 import queue
@@ -496,14 +497,25 @@ COLONNES_STOCK = [("cle", "N° de clé", 110), ("etat", "État", 110), ("upn", "
 def lire_stock():
     try:
         with open(STOCK, encoding="utf-8") as f:
-            return json.load(f)
-    except (OSError, ValueError):
+            stock = json.load(f)
+        if not isinstance(stock, dict):
+            raise ValueError("liste de clés attendue")
+        return stock
+    except FileNotFoundError:
         return {}
+    except (OSError, ValueError) as e:  # repartir d'un stock vide effacerait le vrai à la prochaine écriture
+        raise RuntimeError(f"Stock illisible : {STOCK}\n\n{e}\n\nLe fichier n'a pas été modifié. "
+                           "Restaurez-le depuis une sauvegarde, ou renommez-le pour repartir d'un stock vide.") from e
 
 
 def ecrire_stock(stock):
-    with open(STOCK, "w", encoding="utf-8") as f:
+    """Fichier d'à côté puis remplacement : une coupure en pleine écriture laisse l'ancien stock intact."""
+    provisoire = STOCK + ".tmp"
+    with open(provisoire, "w", encoding="utf-8") as f:
         json.dump(stock, f, ensure_ascii=False, indent=1)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(provisoire, STOCK)
 
 
 def stock_maj(stock, num, **champs):
@@ -598,6 +610,17 @@ def ouvrir_html(contenu, apres=None):
     return chemin
 
 
+def effacer_fiches_oubliees():
+    """Fiches (avec PIN) restées dans le dossier temporaire après un plantage. Moins de 5 min : peut-être
+    ouvertes par une autre fenêtre de l'appli, laissées."""
+    for chemin in glob.glob(os.path.join(tempfile.gettempdir(), "cles-fido2-*.html")):
+        try:
+            if time.time() - os.path.getmtime(chemin) > 300:
+                os.remove(chemin)
+        except OSError:
+            pass
+
+
 def pin_provisoire():
     return f"{secrets.randbelow(10 ** 6):06d}"
 
@@ -667,6 +690,8 @@ class Appli:
         self.inv = {"date": None, "source": "", "lignes": [], "comptes": [], "illisibles": 0}
         self.vue = []  # lignes de l'onglet Comptes, recalculées à l'affichage
         self.stock, self.vue_stock = lire_stock(), []
+        effacer_fiches_oubliees()
+        self.code_copie = None  # dernier TAP copié, à retirer du presse-papiers
         self.fiches_lot, self.temporaires = None, []  # fiches d'un lot en cours ; fichiers de fiches à effacer
         root.protocol("WM_DELETE_WINDOW", self.quitter)
         root.title("Gestion des clés FIDO2" + (" (administrateur)" if est_admin() else ""))
@@ -693,11 +718,13 @@ class Appli:
         self.onglets.pack(fill="both", expand=True)
         self.physiques = tk.BooleanVar(value=False)
         self.sans_cle = tk.BooleanVar(value=False)
-        self.arbre_cles = self.creer_onglet("Clés", COLONNES_CLES, "Clés physiques uniquement", self.physiques)
-        self.arbre_comptes = self.creer_onglet("Comptes", COLONNES_COMPTES, "Sans clé physique uniquement",
-                                               self.sans_cle)
+        self.sans_auth = tk.BooleanVar(value=False)
+        self.arbre_cles = self.creer_onglet("Clés", COLONNES_CLES, ("Clés physiques uniquement", self.physiques))
+        self.arbre_comptes = self.creer_onglet("Comptes", COLONNES_COMPTES,
+                                               ("Sans clé physique uniquement", self.sans_cle),
+                                               ("Avec clé mais sans Authenticator", self.sans_auth))
         self.en_stock = tk.BooleanVar(value=False)
-        self.arbre_stock = self.creer_onglet("Stock", COLONNES_STOCK, "En stock uniquement", self.en_stock)
+        self.arbre_stock = self.creer_onglet("Stock", COLONNES_STOCK, ("En stock uniquement", self.en_stock))
         self.tri = {self.arbre_cles: ("nom", False), self.arbre_comptes: ("nom", False),
                     self.arbre_stock: ("cle", False)}
 
@@ -724,11 +751,13 @@ class Appli:
         self.etat.pack(fill="x", side="bottom")
         self.activer(False)
 
-    def creer_onglet(self, titre, colonnes, libelle_filtre, var_filtre):
+    def creer_onglet(self, titre, colonnes, *filtres):
         cadre = ttk.Frame(self.onglets)
         self.onglets.add(cadre, text=titre)
-        ttk.Checkbutton(cadre, text=libelle_filtre, variable=var_filtre,
-                        command=self.afficher).pack(anchor="w", pady=6)
+        barre = ttk.Frame(cadre)
+        barre.pack(anchor="w", pady=6)
+        for libelle, var in filtres:
+            ttk.Checkbutton(barre, text=libelle, variable=var, command=self.afficher).pack(side="left", padx=(0, 16))
         arbre = ttk.Treeview(cadre, columns=[c[0] for c in colonnes], show="headings")
         arbre.tag_configure("pair", background="#f5f7fa")
         for etat, couleur in COULEURS_ETAT.items():
@@ -954,6 +983,7 @@ class Appli:
         f = self.filtre.get().lower()
         return [v for v in self.vue
                 if (not self.sans_cle.get() or not v["cles"])
+                and (not self.sans_auth.get() or (v["cles"] and v["authenticator"] == "Non"))
                 and (not f or any(f in v[c].lower() for c in ("nom", "upn", "cles")))]
 
     def visibles_stock(self):
@@ -1270,6 +1300,7 @@ class Appli:
     def quitter(self):
         for c in list(self.temporaires):
             self.effacer(c)
+        self.oublier_code(self.code_copie)
         self.root.destroy()
 
     # -- stock
@@ -1577,7 +1608,9 @@ class Appli:
         def copier():
             self.root.clipboard_clear()
             self.root.clipboard_append(code)
-            self.info("Code copié dans le presse-papiers.")
+            self.code_copie = code
+            self.root.after(60000, lambda: self.oublier_code(code))
+            self.info("Code copié dans le presse-papiers, effacé dans 1 minute.")
 
         ttk.Button(boutons, text="Copier", command=copier).pack(side="left", padx=6)
         ttk.Button(boutons, text="Fermer", command=p.destroy).pack(side="left", padx=6)
@@ -1585,6 +1618,14 @@ class Appli:
         x = self.root.winfo_rootx() + (self.root.winfo_width() - p.winfo_reqwidth()) // 2
         y = self.root.winfo_rooty() + (self.root.winfo_height() - p.winfo_reqheight()) // 2
         p.geometry(f"+{max(x, 0)}+{max(y, 0)}")
+
+    def oublier_code(self, code):
+        """Vide le presse-papiers s'il contient encore ce code (TAP)."""
+        try:
+            if code and self.root.clipboard_get() == code:
+                self.root.clipboard_clear()
+        except tk.TclError:  # presse-papiers vide ou sans texte
+            pass
 
     # -- retrait
     def retirer(self):
@@ -1725,5 +1766,10 @@ if __name__ == "__main__":
     except Exception:
         pass
     racine = tk.Tk()
-    Appli(racine)
+    try:
+        Appli(racine)
+    except RuntimeError as e:  # stock illisible
+        racine.withdraw()
+        messagebox.showerror("Gestion des clés FIDO2", str(e))
+        sys.exit(1)
     racine.mainloop()
