@@ -43,7 +43,7 @@ Sans ces droits, l'ajout passe par la fenêtre de sécurité Windows et le PIN e
 
 | Onglet / action | Effet |
 |---|---|
-| **Clés** | Toutes les clés FIDO2 du tenant : clés physiques et clés d'accès Authenticator |
+| **Clés** | Toutes les clés FIDO2 du tenant : clés physiques, clés d'accès Authenticator, Windows Hello ou synchronisées |
 | **Comptes** | Tous les comptes, avec ou sans clé, et leurs méthodes enregistrées ; filtre « sans clé physique » pour suivre un déploiement |
 | **Stock** | Les clés physiques et leur état : En stock, Attribuée, À récupérer, Perdue, HS |
 | Clic droit sur un compte › Ajouter une clé | Reconnaît la clé branchée (n° USB enregistré à l'ajout au stock, sinon n° gravé demandé), pose un PIN provisoire, enregistre la clé sur le compte, propose la fiche de remise à imprimer |
@@ -54,8 +54,8 @@ Sans ces droits, l'ajout passe par la fenêtre de sécurité Windows et le PIN e
 | Ajouter au stock | Clés une par une : branchement, lecture du n° USB et du modèle, réinitialisation si besoin, saisie du n° gravé (douchette 2D ou clavier), « Suivant » pour la clé d'après |
 | Clic droit dans le stock › Renommer | Change le n° d'une clé du stock (ex. ancien n° CLE-0001 → n° gravé) ; refusé si la clé est enregistrée sur un compte |
 | Identifier la clé branchée | Retrouve le numéro et le porteur de la clé, sans PIN ni appui (par son n° USB, sinon par l'identifiant enregistré par l'application) |
-| Réinitialiser une clé physique | Efface les identifiants et le PIN de la clé (retirer, rebrancher, toucher) |
-| Actualiser / Relecture complète | Relit l'inventaire ; la relecture complète inclut les comptes désactivés (clés à récupérer) |
+| Réinitialiser une clé physique | Efface les identifiants et le PIN de la clé (retirer, rebrancher, toucher). Après un retrait ou un ajout, refuse si la clé rebranchée n'est pas celle attendue (n° USB) |
+| Actualiser / Relecture complète | Relit l'inventaire ; la relecture complète inclut les comptes désactivés (clés à récupérer). Le rapport d'Entra a jusqu'à 36 h de retard : les comptes porteurs d'après le stock sont lus en plus |
 
 Les étapes qui demandent d'agir sur la clé (brancher, retirer, toucher) s'affichent dans une fenêtre au
 centre de l'application.
@@ -74,6 +74,8 @@ Tous ignorés par Git :
   repartir d'un stock vide) ;
 - `journal-cles.csv` : chaque action, avec l'opérateur et le résultat (jamais de PIN ni de code) ;
 - `erreurs.log` : détail technique des erreurs.
+
+Si l'un d'eux est ouvert dans Excel, l'application demande de le fermer puis réessaie.
 
 Les PIN provisoires n'apparaissent qu'à l'écran et sur la fiche de remise, ouverte depuis un fichier
 temporaire effacé au bout de 5 minutes, ou au lancement suivant après un plantage. Un code temporaire copié

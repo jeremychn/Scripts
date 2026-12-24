@@ -96,6 +96,37 @@ def demo():
     vue = {v["uid"]: v for v in g.vue_comptes(inv["comptes"], inv["lignes"])}
     assert vue["u1"]["authenticator"] == "Oui" and vue["u2"]["authenticator"] == "?"
 
+    # Rapport en retard (36 h) : un compte porteur d'après le stock est lu quand même
+    fg = FauxGraph()
+    g.lister(fg, lambda n, t: None, connus={"m@x"})
+    assert sorted(fg.lus) == ["u1", "u2", "u3"]
+
+    # Graph en panne sur un compte : rejoué, et jamais compté comme « administrateur illisible »
+    class Panne(FauxGraph):
+        def __init__(self, fois):
+            super().__init__()
+            self.fois = fois
+
+        def appel(self, methode, chemin, corps=None, scopes=g.SCOPES):
+            d = super().appel(methode, chemin, corps, scopes)
+            if chemin == "v1.0/$batch" and self.fois:
+                self.fois -= 1
+                d["responses"][0] = {"id": d["responses"][0]["id"], "status": 503, "headers": {"Retry-After": "0"}}
+            return d
+
+    inv2 = g.lister(Panne(2), lambda n, t: None)
+    assert len(inv2["lignes"]) == 2 and inv2["illisibles"] == 1
+    try:
+        g.lister(Panne(99), lambda n, t: None)
+        raise AssertionError("panne de Graph passée sous silence")
+    except RuntimeError as e:
+        assert "503" in str(e)
+
+    # Clés d'accès de Windows ou synchronisées : ni clé physique, ni Authenticator
+    assert g.type_cle({"model": "x", "aaGuid": "08987058-CADC-4B81-B6E1-30DE50DCBE96"}) == "Windows Hello (PC)"
+    assert g.type_cle({"model": "iCloud", "passkeyType": "synced"}) == "Clé d'accès synchronisée"
+    assert g.type_cle({"model": None, "passkeyType": "deviceBound"}) == "Clé physique"
+
     # Relecture complète forcée : pas d'appel au rapport ; 55 comptes en 3 lots parallèles
     fg = FauxGraph(n=55)
     vus = []
@@ -164,6 +195,10 @@ def demo():
               g.ligne({"id": "u1", "displayName": "Jean", "userPrincipalName": "j@x"}, TEL)]
     assert g.synchro_stock(stock, lignes) == 1 and g.synchro_stock(stock, lignes) == 0
     assert stock["CLE-0005"]["etat"] == "Attribuée" and stock["CLE-0005"]["upn"] == "j@x"
+    g.stock_maj(stock, "CLE-0005", etat="Perdue")  # encore dans Entra : l'état mis à la main reste
+    assert g.synchro_stock(stock, lignes) == 0 and stock["CLE-0005"]["etat"] == "Perdue"
+    g.stock_maj(stock, "CLE-0005", upn="autre@x")  # passée sur un autre compte : l'attribution gagne
+    assert g.synchro_stock(stock, lignes) == 1 and stock["CLE-0005"]["etat"] == "Attribuée"
     assert "Tel" not in stock  # Authenticator : pas dans le stock physique
     g.STOCK = os.path.join(tempfile.mkdtemp(), "stock.json")
     assert g.lire_stock() == {}
@@ -183,6 +218,40 @@ def demo():
             raise AssertionError("stock abîmé accepté")
         except RuntimeError:
             assert open(g.STOCK, encoding="utf-8").read() == abime
+
+    # Journal ouvert dans Excel : réessayer jusqu'à ce qu'il soit fermé ; Annuler n'interrompt pas l'action
+    d = g.DOSSIER = tempfile.mkdtemp()
+    g.JOURNAL = os.path.join(d, "journal.csv")
+    os.mkdir(g.JOURNAL)  # un dossier à la place : même OSError qu'un fichier verrouillé
+    reponses = []
+
+    def fermer_excel(*_):
+        os.rmdir(g.JOURNAL)
+        reponses.append(1)
+        return True
+
+    g.messagebox.askretrycancel = fermer_excel
+    g.journaliser("op", "Ajout", "j@x", "CLE-1", "eToken", "Enregistrée")
+    g.journaliser("op", "Retrait", "j@x", "CLE-1", "eToken", "Supprimée")
+    with open(g.JOURNAL, "rb") as f:
+        brut = f.read()
+    assert reponses == [1] and brut.count(b"\xef\xbb\xbf") == 1 and len(brut.splitlines()) == 3
+    os.remove(g.JOURNAL)
+    os.mkdir(g.JOURNAL)
+    g.messagebox.askretrycancel = lambda *_: False
+    g.journaliser("op", "Ajout", "j@x", "CLE-1", "", "Enregistrée")
+    assert "Non écrit" in open(os.path.join(d, "erreurs.log"), encoding="utf-8").read()
+
+    # Réinitialisation : une autre clé rebranchée à la place n'est pas vidée
+    appli = types.SimpleNamespace(stock={"A1": {"usb": "U1"}, "B2": {"usb": "U2"}, "C3": {}})
+
+    def verif(usb_lu, num="", usb=""):
+        dev = types.SimpleNamespace(descriptor=types.SimpleNamespace(serial_number=usb_lu))
+        return g.Appli.mauvaise_cle(appli, dev, num, usb)
+
+    assert verif("U1", "A1") is None and verif("U9", "C3") is None and verif("", "C3") is None and verif("U1") is None
+    assert "la B2, pas la A1" in verif("U2", "A1") and "B2" in verif("U2", "C3")
+    assert "une autre clé" in verif("U9", usb="U1")
 
     # Fiches oubliées dans le dossier temporaire : effacées après 5 min, les autres fichiers restent
     ancien_tmp, tempfile.tempdir = tempfile.tempdir, tempfile.mkdtemp()

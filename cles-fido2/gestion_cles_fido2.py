@@ -194,14 +194,25 @@ class Graph:
 
 # --------------------------------------------------------------------------- Inventaire
 
-def type_cle(modele):
-    return "Authenticator (téléphone)" if "authenticator" in (modele or "").lower() else "Clé physique"
+AUTHENTICATOR = "Authenticator (téléphone)"
+# https://learn.microsoft.com/entra/identity/authentication/how-to-authentication-entra-passkeys-on-windows
+WINDOWS_HELLO = {"08987058-cadc-4b81-b6e1-30de50dcbe96", "9ddd1817-af5a-4672-a2b9-3e3dd95000a9",
+                 "6028b017-b1d4-4c02-b4b3-afcdafc96bb2"}
+
+
+def type_cle(m):
+    """Seules les vraies clés entrent au stock : une clé d'accès gardée par Windows ou synchronisée n'en est pas une."""
+    if (m.get("aaGuid") or "").lower() in WINDOWS_HELLO:
+        return "Windows Hello (PC)"
+    if "authenticator" in (m.get("model") or "").lower():
+        return AUTHENTICATOR
+    return "Clé d'accès synchronisée" if m.get("passkeyType") == "synced" else "Clé physique"
 
 
 def ligne(u, m):
     return {"uid": u["id"], "mid": m["id"], "nom": u.get("displayName") or "",
             "upn": u.get("userPrincipalName") or "", "cle": m.get("displayName") or "",
-            "type": type_cle(m.get("model")), "modele": m.get("model") or "",
+            "type": type_cle(m), "modele": m.get("model") or "",
             "date": (m.get("createdDateTime") or "")[:10], "aaguid": (m.get("aaGuid") or "").lower()}
 
 
@@ -215,23 +226,27 @@ def a_cle_fido(methodes):
 
 
 def lire_cles(g, users, progression):
-    """Clés FIDO2 des comptes donnés, par $batch de 20, PARALLELE appels à la fois, 429 rejoués."""
+    """Clés FIDO2 des comptes donnés, par $batch de 20, PARALLELE appels à la fois, 429 et pannes de Graph rejoués."""
     def traiter_lot(lot):
         reqs = {str(j): {"id": str(j), "method": "GET", "url": f"/users/{u['id']}/authentication/fido2Methods"}
                 for j, u in enumerate(lot)}
-        trouvees, illisibles, attente = [], 0, list(reqs.values())
+        trouvees, illisibles, attente, essais = [], 0, list(reqs.values()), 0
         while attente:
             reponses = g.appel("POST", "v1.0/$batch", {"requests": attente})["responses"]
             attente, pause = [], 0
             for r in reponses:
-                if r["status"] == 429:
+                if r["status"] == 200:
+                    trouvees += [ligne(lot[int(r["id"])], m) for m in r["body"]["value"]]
+                elif r["status"] in (403, 404):  # administrateur hors du rôle, ou compte supprimé entre-temps
+                    illisibles += 1
+                elif essais >= 5:  # une clé manquante sans le dire serait pire que pas d'inventaire
+                    raise RuntimeError(f"Microsoft Graph répond {r['status']} sur certains comptes, réessayez "
+                                       "dans quelques minutes.")
+                else:
                     attente.append(reqs[r["id"]])
                     pause = max(pause, int((r.get("headers") or {}).get("Retry-After", 5)))
-                elif r["status"] == 200:
-                    trouvees += [ligne(lot[int(r["id"])], m) for m in r["body"]["value"]]
-                else:  # 403 : compte administrateur privilégié, hors du rôle Administrateur d'authentification
-                    illisibles += 1
             if attente:
+                essais += 1
                 time.sleep(pause)
         return trouvees, illisibles, len(lot)
 
@@ -245,9 +260,10 @@ def lire_cles(g, users, progression):
     return lignes, illisibles
 
 
-def lister(g, progression, complet=False):
+def lister(g, progression, complet=False, connus=()):
     """Inventaire : par le rapport d'inscription Entra si possible (seuls les comptes ayant une
-    clé d'accès sont lus en détail), sinon lecture complète de tous les comptes."""
+    clé d'accès sont lus en détail), sinon lecture complète de tous les comptes.
+    connus : comptes porteurs d'après le stock, lus aussi car le rapport a jusqu'à 36 h de retard."""
     rapport, source = None, "lecture complète de tous les comptes"
     if not complet:
         try:
@@ -264,7 +280,8 @@ def lister(g, progression, complet=False):
         users = [{"id": r["id"], "displayName": r.get("userDisplayName"),
                   "userPrincipalName": r.get("userPrincipalName")} for r in rapport]
         comptes = [compte(u, r.get("methodsRegistered") or []) for u, r in zip(users, rapport)]
-        cibles = [u for u, r in zip(users, rapport) if a_cle_fido(r.get("methodsRegistered") or [])]
+        cibles = [u for u, r in zip(users, rapport) if a_cle_fido(r.get("methodsRegistered") or [])
+                  or (u["userPrincipalName"] or "").lower() in connus]
     else:
         users = g.toutes_pages("v1.0/users?$select=id,displayName,userPrincipalName&$top=999")
         comptes = [compte(u, None) for u in users]
@@ -287,7 +304,7 @@ def vue_comptes(comptes, lignes):
         siennes = par_uid.get(c["uid"], [])
         phys = [l["cle"] for l in siennes if l["type"] == "Clé physique"]
         m = c["methodes"]
-        auth = (any(l["type"] != "Clé physique" for l in siennes)
+        auth = (any(l["type"] == AUTHENTICATOR for l in siennes)
                 or (m is not None and any("authenticator" in x.lower() for x in m)))
         res.append({"uid": c["uid"], "nom": c["nom"], "upn": c["upn"], "cles": ", ".join(phys),
                     "authenticator": "Oui" if auth else ("Non" if m is not None else "?"),
@@ -313,9 +330,25 @@ def lire_cache():
     return None
 
 
+def insister(chemin, ecrire):
+    """Fichier tenu par Excel, un antivirus… : proposer de réessayer. Une erreur ici ferait perdre la suite
+    de l'action (PIN ou code temporaire jamais affiché alors qu'Entra est déjà modifié)."""
+    while True:
+        try:
+            return ecrire()
+        except OSError as e:
+            if not messagebox.askretrycancel("Fichier occupé", f"Écriture impossible : {chemin}\n\n{e}\n\n"
+                                             "Fermez-le s'il est ouvert (Excel…), puis réessayez.\n"
+                                             "Annuler = continuer sans l'écrire."):
+                tracer_erreur(f"Non écrit : {chemin}")
+                return None
+
+
 def ecrire_cache(inv):
-    with open(CACHE, "w", encoding="utf-8") as f:
-        json.dump(inv, f, ensure_ascii=False)
+    def ecrire():
+        with open(CACHE, "w", encoding="utf-8") as f:
+            json.dump(inv, f, ensure_ascii=False)
+    insister(CACHE, ecrire)
 
 
 # --------------------------------------------------------------------------- Enregistrement
@@ -510,12 +543,14 @@ def lire_stock():
 
 def ecrire_stock(stock):
     """Fichier d'à côté puis remplacement : une coupure en pleine écriture laisse l'ancien stock intact."""
-    provisoire = STOCK + ".tmp"
-    with open(provisoire, "w", encoding="utf-8") as f:
-        json.dump(stock, f, ensure_ascii=False, indent=1)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(provisoire, STOCK)
+    def ecrire():
+        provisoire = STOCK + ".tmp"
+        with open(provisoire, "w", encoding="utf-8") as f:
+            json.dump(stock, f, ensure_ascii=False, indent=1)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(provisoire, STOCK)
+    insister(STOCK, ecrire)
 
 
 def stock_maj(stock, num, **champs):
@@ -524,14 +559,15 @@ def stock_maj(stock, num, **champs):
 
 
 def synchro_stock(stock, lignes):
-    """Toute clé physique vue dans Entra est « Attribuée » à son compte dans le stock.
+    """Toute clé physique vue dans Entra est « Attribuée » à son compte dans le stock, sauf si elle y est
+    notée Perdue, À récupérer ou HS pour ce même compte : l'état mis à la main reste.
     Renvoie le nombre de fiches modifiées."""
     n = 0
     for l in lignes:
         if l["type"] != "Clé physique" or not l["cle"]:
             continue
         c = stock.get(l["cle"])
-        if not c or c["etat"] != "Attribuée" or c["upn"].lower() != l["upn"].lower():
+        if not c or c["etat"] == "En stock" or c["upn"].lower() != l["upn"].lower():
             stock_maj(stock, l["cle"], etat="Attribuée", upn=l["upn"], modele=l["modele"])
             n += 1
     return n
@@ -641,17 +677,24 @@ def relancer_en_admin():
 
 def tracer_erreur(contexte):
     """Détail technique de la dernière exception dans erreurs.log, pour le diagnostic."""
-    with open(os.path.join(DOSSIER, "erreurs.log"), "a", encoding="utf-8") as f:
-        f.write(f"--- {datetime.datetime.now():%Y-%m-%d %H:%M:%S} {contexte}\n{traceback.format_exc()}\n")
+    try:
+        with open(os.path.join(DOSSIER, "erreurs.log"), "a", encoding="utf-8") as f:
+            f.write(f"--- {datetime.datetime.now():%Y-%m-%d %H:%M:%S} {contexte}\n{traceback.format_exc()}\n")
+    except OSError:  # disque plein, dossier protégé : l'erreur d'origine reste affichée à l'écran
+        pass
 
 
 def journaliser(operateur, action, upn, cle, modele, resultat):
-    neuf = not os.path.exists(JOURNAL)
-    with open(JOURNAL, "a", newline="", encoding="utf-8-sig") as f:
-        w = csv.writer(f, delimiter=";")
-        if neuf:
-            w.writerow(["Date", "Operateur", "Action", "Compte", "Cle", "Modele", "Resultat"])
-        w.writerow([datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), operateur, action, upn, cle, modele, resultat])
+    trace = [datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), operateur, action, upn, cle, modele, resultat]
+
+    def ecrire():
+        neuf = not os.path.exists(JOURNAL)
+        with open(JOURNAL, "a", newline="", encoding="utf-8-sig") as f:
+            w = csv.writer(f, delimiter=";")
+            if neuf:
+                w.writerow(["Date", "Operateur", "Action", "Compte", "Cle", "Modele", "Resultat"])
+            w.writerow(trace)
+    insister(JOURNAL, ecrire)
 
 
 # --------------------------------------------------------------------------- Interface
@@ -686,6 +729,7 @@ def styler(root):
 class Appli:
     def __init__(self, root):
         self.root, self.g, self.operateur, self.progres = root, Graph(), "", None
+        root.report_callback_exception = self.erreur_imprevue
         self.guide, self.etape_fond = None, None
         self.inv = {"date": None, "source": "", "lignes": [], "comptes": [], "illisibles": 0}
         self.vue = []  # lignes de l'onglet Comptes, recalculées à l'affichage
@@ -775,6 +819,14 @@ class Appli:
         return arbre
 
     # -- outils
+    def erreur_imprevue(self, _type, erreur, _trace):
+        """Sous pythonw il n'y a pas de console : sans ceci, une erreur ne se voit nulle part."""
+        tracer_erreur("Erreur imprévue")
+        self.guide_fermer()
+        self.activer(bool(self.operateur))
+        messagebox.showerror("Erreur", f"Action interrompue : {erreur or _type.__name__}\n\nDétail dans erreurs.log.",
+                             parent=self.root)
+
     @property
     def lignes(self):
         return self.inv["lignes"]
@@ -958,7 +1010,8 @@ class Appli:
         def progression(n, total):
             self.progres = f"Lecture des clés : {n} / {total} comptes…"
 
-        self.en_fond(lambda: lister(self.g, progression, complet), self.charge)
+        connus = {c["upn"].lower() for c in self.stock.values() if c.get("upn")}
+        self.en_fond(lambda: lister(self.g, progression, complet, connus), self.charge)
 
     def charge(self, inv):
         self.inv = inv
@@ -1044,7 +1097,7 @@ class Appli:
 
     def relancer_admin(self):
         relancer_en_admin()
-        self.root.destroy()
+        self.quitter()  # efface aussi les fiches (PIN) et le code copié
         sys.exit(0)
 
     def ajouter(self, upn=None, mode_choisi=False):
@@ -1225,7 +1278,7 @@ class Appli:
                                                "La réinitialiser maintenant ? (efface tout ce qu'elle contient)",
                                                icon="warning", parent=self.root):
                         return "Passée : clé déjà utilisée"
-                    if not self.reset_guide():
+                    if not self.reset_guide(num, usb):
                         return "Passée : réinitialisation non faite"
                     self.guide_ouvrir(f"Clé {num}  →  {nom}", etapes)
                     dev = cles_branchees()[0]
@@ -1351,7 +1404,7 @@ class Appli:
                 if not messagebox.askyesno("Ajouter au stock", "Cette clé a déjà un PIN : elle a déjà servi.\n\n"
                                            "La réinitialiser pour la mettre en stock ?", parent=self.root):
                     inf = None
-                elif not self.reset_guide():
+                elif not self.reset_guide(usb=inf["usb"]):
                     inf = None
             if inf:
                 modele = self.modeles_connus().get(inf["aaguid"]) or simpledialog.askstring(
@@ -1699,7 +1752,18 @@ class Appli:
         if self.reset_guide():
             messagebox.showinfo("Réinitialisation", "Clé réinitialisée. Elle peut être réattribuée.")
 
-    def reset_guide(self, num=""):
+    def mauvaise_cle(self, dev, num, usb):
+        """Raison de ne pas vider la clé rebranchée (ce n'est pas celle attendue), sinon None.
+        num, usb : clé attendue, si connue. Une clé sans n° USB ne peut pas être vérifiée."""
+        lu = serie_usb(dev)
+        attendu = usb or self.stock.get(num, {}).get("usb")
+        connue = cle_par_usb(self.stock, lu)
+        if (attendu and lu != attendu) or (num and connue and connue != num):
+            return (f"Réinitialisation annulée : la clé branchée est {'la ' + connue if connue else 'une autre clé'}, "
+                    f"pas {'la ' + num if num else 'celle de départ'}. Rien n'a été effacé.")
+        return None
+
+    def reset_guide(self, num="", usb=""):
         """Guide retrait / rebranchement / appui, puis réinitialise la clé. True si réussi."""
         from fido2.ctap import CtapError
         from fido2.ctap2 import Ctap2
@@ -1717,12 +1781,15 @@ class Appli:
                 if not self.attendre_condition(lambda: cles_branchees(), "En attente de la clé"):
                     erreur = "Réinitialisation annulée : aucune clé branchée."
                 else:
-                    dev = cles_branchees()[0]
-                    self.guide_etape(2, "Elle clignote : posez le doigt dessus, vite.")
-                    self.attendre_fond(lambda: Ctap2(dev).reset())
-                    self.guide_etape(3, "Clé réinitialisée.")
-                    self.root.update()
-                    time.sleep(0.8)
+                    devs = cles_branchees()
+                    erreur = ("Réinitialisation annulée : branchez une seule clé." if len(devs) != 1
+                              else self.mauvaise_cle(devs[0], num, usb))
+                    if not erreur:
+                        self.guide_etape(2, "Elle clignote : posez le doigt dessus, vite.")
+                        self.attendre_fond(lambda: Ctap2(devs[0]).reset())
+                        self.guide_etape(3, "Clé réinitialisée.")
+                        self.root.update()
+                        time.sleep(0.8)
         except CtapError as e:
             erreur = ("Trop tard : la réinitialisation doit être confirmée dans les secondes qui suivent "
                       "le branchement. Recommencez." if e.code == CtapError.ERR.NOT_ALLOWED else f"Échec : {e}")
