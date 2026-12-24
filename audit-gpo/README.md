@@ -31,6 +31,6 @@ Windows PowerShell 5.1, module `GroupPolicy` (RSAT), compte administrateur du do
 
 ## Limites
 
-- Essayé sur des exports publics et un faux domaine, sous PowerShell 7 ; pas encore sur un domaine réel ni sous Windows PowerShell 5.1.
+- Essayé sur des exports publics (PowerShell 7) et un faux domaine (PowerShell 7 et Windows PowerShell 5.1) ; pas encore sur un domaine réel.
 - Ne lit pas l'ordre des liens, le blocage d'héritage ni les liens de sites : confirmer un conflit avec `gpresult /h` ou `Get-GPInheritance`.
 - Ne lit pas les stratégies de mot de passe affinées (PSO), les droits de lier une GPO à une OU, ni les réglages posés par Intune.
