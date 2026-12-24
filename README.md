@@ -5,6 +5,7 @@ Chaque dossier a son README : à quoi sert le script, prérequis, utilisation.
 
 | Dossier | Contenu |
 |---|---|
+| [`audit-gpo/`](audit-gpo/) | Audit en lecture seule des stratégies de groupe : secrets oubliés, droits trop larges, réglages faibles, conflits, ménage (PowerShell) |
 | [`cles-fido2/`](cles-fido2/) | Application Windows de gestion des clés de sécurité FIDO2 d'un tenant Entra ID : inventaire, enregistrement au nom des utilisateurs, stock, réinitialisation |
 | [`dmarc/`](dmarc/) | Résumé des rapports DMARC agrégés par IP source et par résultat (Python, bibliothèque standard) |
 | [`intune-tablettes/`](intune-tablettes/) | Repérer les téléphones Android inscrits dans Intune avec un profil tablette (PowerShell, Graph) |
