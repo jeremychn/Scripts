@@ -13,7 +13,7 @@ Explications et choix de conception : [Mettre à jour un home lab sans tout cass
 - Pour les instantanés et les conteneurs LXC : un cluster Proxmox VE 8 ou plus, un nœud joignable en SSH.
 - Pour `-Wazuh` : un Wazuh 4.x installé en tout-en-un (indexer, manager, dashboard sur la même VM).
 
-Sans Wazuh ni Proxmox, il suffit de laisser `AgentsWpk` et `Pve.Ct` vides et de ne pas utiliser `-Wazuh`.
+Sans Wazuh, supprimer la section `Wazuh` de `hotes.psd1` ; sans Proxmox, supprimer la section `Pve`.
 
 ## Mise en place
 
@@ -33,13 +33,15 @@ Sans Wazuh ni Proxmox, il suffit de laisser `AgentsWpk` et `Pve.Ct` vides et de 
 | `.\maj-homelab.ps1 -Seulement vm-1,vm-2` | Seulement ces VM |
 | `.\maj-homelab.ps1 -SansReboot` | Installe sans redémarrer ; le bilan dit qui attend un redémarrage |
 
-Chaque VM redémarrée est attendue (SSH de nouveau joignable) avant de passer à la suivante.
+Chaque VM redémarrée est attendue (SSH de nouveau joignable) avant de passer à la suivante ;
+si elle ne revient pas en 5 minutes, tout s'arrête là. Une VM dont `apt` échoue n'est pas redémarrée et le bilan le dit.
 Le bilan s'affiche à la fin et un journal `journal-AAAAMMJJ-HHMM.txt` reste dans ce dossier (ignoré par Git).
 
 ## Ce que font les scripts
 
 - `vm-maj.sh` : `apt full-upgrade` en gardant les fichiers de configuration, agent Wazuh à la version demandée
   (laissé en `hold` ensuite), redémarrage si `/var/run/reboot-required`.
+  Les paquets Wazuh installés passent en `hold` avant `full-upgrade` : seul `-Wazuh` les monte.
 - `wazuh-maj.sh` : procédure officielle « Upgrading central components » pour un tout-en-un :
   indexer, manager, module et template Filebeat, dashboard ; paquets remis en `hold`.
   S'arrête si la version n'est pas dans le dépôt.
@@ -55,10 +57,11 @@ le pare-feu.
 ## Avant de lancer `-Wazuh`
 
 Lire les notes de version : un changement de version mineure (4.14 → 4.15) peut demander une étape de plus
-ou un autre module Filebeat (`-FilebeatModule`). L'instantané `avant-maj-<version>` est à supprimer
-quelques jours après, une fois tout vérifié.
+ou un autre module Filebeat (`-FilebeatModule`). Un instantané `avant-maj-<version>` déjà présent (relance
+après un échec) est gardé, et le bilan dit sa date. Le supprimer quelques jours après, une fois tout vérifié.
 
 ## Bon à savoir
 
-Les scripts bash sont réécrits en LF sans BOM avant l'envoi, puis lancés depuis un fichier :
+Les scripts sont envoyés dans le dossier personnel du compte SSH (`~/.vm-maj.sh`…), puis effacés.
+Ils sont réécrits en LF sans BOM avant l'envoi, puis lancés depuis un fichier :
 PowerShell 5.1 abîme les guillemets d'une longue commande passée en ligne à `ssh`.
