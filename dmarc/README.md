@@ -15,4 +15,6 @@ Explications : [Sécuriser un domaine mail avec SPF, DKIM et DMARC](https://jere
 python lire_dmarc.py rapport.xml.gz autre.zip dossier-des-rapports/
 ```
 
+Un fichier illisible est signalé, laissé hors du total, et le script sort avec le code 1.
+
 Une IP inconnue avec `fail` partout est soit un service légitime oublié dans le SPF (outil d'envoi, copieur), soit une usurpation : c'est ce qu'il faut regarder avant de passer la politique à `quarantine` puis `reject`.

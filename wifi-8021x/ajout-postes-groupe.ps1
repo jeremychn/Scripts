@@ -15,9 +15,12 @@ function Write-Journal([string]$Message) {
 }
 
 try {
+  $NomsOU = @($NomsOU -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })  # « powershell -File » passe PC,TEST en un seul texte
   $filtre = ($NomsOU | ForEach-Object { "Name -eq '{0}'" -f ($_ -replace "'", "''") }) -join ' -or '
-  $ous = @(Get-ADOrganizationalUnit -Filter $filtre | Select-Object -ExpandProperty DistinguishedName)
+  $trouvees = @(Get-ADOrganizationalUnit -Filter $filtre)
+  $ous = @($trouvees | Select-Object -ExpandProperty DistinguishedName)
   if (-not $ous) { throw "aucune OU nommée $($NomsOU -join ', ') trouvée" }
+  foreach ($nom in $NomsOU) { if ($nom -notin $trouvees.Name) { Write-Journal "ATTENTION : aucune OU nommée $nom (renommée ?)" } }
 
   $membres = @(Get-ADGroupMember -Identity $Groupe | Select-Object -ExpandProperty distinguishedName)
   $nouveaux = foreach ($ou in $ous) {

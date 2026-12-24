@@ -20,6 +20,7 @@ Paramètres :
 
 - `-Groupe` : groupe d'accès Wi-Fi (défaut `GRP-WIFI-POSTES`).
 - `-NomsOU` : noms des OU à parcourir (défaut `PC`, `TEST`). Toutes les OU qui portent ces noms sont lues, sous-OU comprises.
+  Un nom sans OU est signalé au journal.
 
 Le journal est écrit dans `Logs\wifi-postes-AAAA-MM.log` à côté du script, un fichier par mois.
 En cas d'erreur, le script écrit la cause au journal et sort avec le code 1. Il n'enlève jamais un poste du groupe.
@@ -50,6 +51,7 @@ Register-ScheduledTask -TaskName 'Wi-Fi : ajout des postes au groupe' -Action $a
 Le script affiche le nombre de postes par état, puis la liste de ceux qui ne sont pas OK, et écrit le détail dans `couverture-cert.csv` à côté de lui.
 
 - Le rapprochement se fait sur le compte qui a demandé le certificat (`DOMAINE\POSTE$`) : un certificat demandé à la main par un admin pour un poste n'est pas compté.
+- « OK » veut dire que l'AC a délivré un certificat encore valable à ce nom de poste. Un poste réinstallé peut l'avoir perdu et rester « OK ».
 - Avant de chercher une cause aux postes sans certificat, les trier : inactifs depuis longtemps (`LastLogonDate`), ajoutés au groupe il y a peu, et actifs.
   Pour les actifs, grouper par OU : s'ils se concentrent dans quelques OU, regarder la liaison de la GPO ; s'ils sont dispersés, la cause est sur chaque poste
   (relation d'approbation, GPO qui ne s'applique plus, AC injoignable depuis le site).

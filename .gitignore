@@ -1,0 +1,4 @@
+# Résultats des scripts (noms, numéros, postes) : jamais dans ce dépôt public
+*.csv
+Logs/
+__pycache__/
