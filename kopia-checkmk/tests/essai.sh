@@ -37,6 +37,16 @@ k policy set "$B/src/part" --ignore-file-errors=true; k snapshot create "$B/src/
 T=$(date -u -d '+5 hours' +'%Y-%m-%d %H:%M:%S UTC'); k snapshot create "$B/src/neuf" --start-time="$T" --end-time="$T"
 liste "$S:$B/src/neuf" "- $S:$B/src/part" "- $S:$B/src/vieux" "- $S:$B/src/ok" "- $S:$B/src/vide"; attendu 3 "dans le futur" "horloge fausse"
 
+# Point de reprise d'une sauvegarde longue, vrai format de Kopia, âge en minutes
+reprise(){ faux 'echo "[{\"source\":{\"host\":\"'"$(hostname)"'\",\"userName\":\"'"$(id -un)"'\",\"path\":\"'"$B/src/ok"'\"},\"endTime\":\"'"$(date -u -d "-$1 minutes" +%FT%TZ)"'\",\"incomplete\":\"'"$2"'\",\"rootEntry\":{\"summ\":{\"files\":'"$3"',\"incomplete\":\"'"$2"'\"}}}]"'; }
+faux(){ rm -f "$D/kopia.exe"; printf '#!/bin/sh\n%s\n' "$1" >"$D/kopia.exe"; chmod +x "$D/kopia.exe"; }
+liste "$S:$B/src/ok"
+reprise 100 checkpoint 3; attendu 0 "sauvegarde en cours" "sauvegarde longue, point de reprise récent"
+reprise 5 checkpoint 0; attendu 0 "sauvegarde en cours" "sauvegarde longue, premier fichier pas fini"
+reprise 130 checkpoint 3; attendu 2 "sauvegarde interrompue" "sauvegarde tuée, point de reprise ancien"
+reprise 5 canceled 3; attendu 2 "sauvegarde interrompue" "sauvegarde annulée"
+rm "$D/kopia.exe"; cp "$(command -v kopia)" "$D/kopia.exe"
+
 # Lecture gardée une heure : l'âge continue d'avancer, puis le dépôt est relu
 liste "$S:$B/src/ok" "- $S:$B/src/neuf" "- $S:$B/src/part" "- $S:$B/src/vieux" "- $S:$B/src/vide"
 attendu 0 "" "avant coupure du dépôt"

@@ -5,7 +5,7 @@ Contrôle local pour l'agent Checkmk Windows. Lit la date de la dernière sauveg
 | Fichier | Rôle |
 |---|---|
 | `kopia.ps1` | Le contrôle, à poser dans `C:\ProgramData\checkmk\agent\local\`. |
-| `tests/` | 30 situations rejouées avec un vrai Kopia, dans un conteneur jetable. |
+| `tests/` | 34 situations rejouées avec un vrai Kopia, dans un conteneur jetable. |
 
 ## Installation
 

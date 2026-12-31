@@ -84,7 +84,9 @@ try {
     $bilan = $i.rootEntry.summ
     if ($null -eq $bilan.files) { throw "$nom : bilan de la sauvegarde illisible" }
     if ($age -gt $attendus[$nom]) { $etat = 2; $textes += '{0} : dernière sauvegarde il y a {1} h (maximum {2} h)' -f $nom, [Math]::Floor($age), $attendus[$nom] }
-    if ($i.incomplete) { $etat = 2; $textes += "$nom : sauvegarde interrompue" }
+    # Sauvegarde longue : Kopia pose un point de reprise au plus toutes les 45 min. Moins de 2 h (45 min + 1 h de lecture gardée) : elle tourne encore.
+    if ($i.incomplete -eq 'checkpoint' -and $age -lt 2) { $textes += "$nom : sauvegarde en cours" }
+    elseif ($i.incomplete) { $etat = 2; $textes += "$nom : sauvegarde interrompue" }
     elseif ($bilan.files -eq 0) { $etat = 2; $textes += "$nom : sauvegarde vide, aucun fichier" }
     if ($bilan.numFailed) { $etat = [Math]::Max($etat, 1); $textes += "$nom : $($bilan.numFailed) fichier(s) ou dossier(s) non sauvegardé(s)" }
   }
